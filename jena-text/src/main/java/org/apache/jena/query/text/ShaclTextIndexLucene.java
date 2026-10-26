@@ -3496,9 +3496,16 @@ public class ShaclTextIndexLucene extends TextIndexLucene {
         };
     }
 
-    /** Whether a temporal operand is a property that names {@code field}. */
+    /** Whether a temporal operand, or one end of an interval operand, is a property that names {@code field}. */
     private boolean mentions(CqlExpression.TemporalOperand operand, ShaclIndexMapping.FieldDef field) {
+        if (operand instanceof CqlExpression.TemporalInterval interval) {
+            return mentions(interval.start(), field) || mentions(interval.end(), field);
+        }
         return operand instanceof CqlExpression.TemporalProperty p && field.equals(cqlField(p.property()));
+    }
+
+    private boolean mentions(CqlExpression.IntervalEnd end, ShaclIndexMapping.FieldDef field) {
+        return end instanceof CqlExpression.TemporalProperty p && field.equals(cqlField(p.property()));
     }
 
     /** The field a CQL property names, by IRI or idx:fieldName, as the CQL compiler resolves it. */
