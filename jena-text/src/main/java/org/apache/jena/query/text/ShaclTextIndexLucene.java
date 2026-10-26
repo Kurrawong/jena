@@ -1878,6 +1878,9 @@ public class ShaclTextIndexLucene extends TextIndexLucene {
             doc.add(new StoredField(fieldDef.getFieldName(), lexical));
         }
         TemporalSpan span = TemporalSpan.of(literal);
+        if (span != null && fieldDef.isIndexed()) {
+            doc.add(new LongPoint(LiteralFieldSupport.spanField(fieldDef.getFieldName()), span.start(), span.end()));
+        }
         Long epoch = span != null
             ? Long.valueOf(span.start())
             : LiteralFieldSupport.toEpochMillis(fieldDef.getFieldType(), lexical);
@@ -3489,7 +3492,13 @@ public class ShaclTextIndexLucene extends TextIndexLucene {
             case CqlExpression.CqlLike like -> field.equals(cqlField(like.property()));
             case CqlExpression.CqlSpatial spatial -> field.equals(cqlField(spatial.property()));
             case CqlExpression.CqlTextQuery tq -> field.equals(cqlField(tq.property()));
+            case CqlExpression.CqlTemporal t -> mentions(t.first(), field) || mentions(t.second(), field);
         };
+    }
+
+    /** Whether a temporal operand is a property that names {@code field}. */
+    private boolean mentions(CqlExpression.TemporalOperand operand, ShaclIndexMapping.FieldDef field) {
+        return operand instanceof CqlExpression.TemporalProperty p && field.equals(cqlField(p.property()));
     }
 
     /** The field a CQL property names, by IRI or idx:fieldName, as the CQL compiler resolves it. */
