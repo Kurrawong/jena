@@ -370,6 +370,38 @@ public class TestShaclConfigFingerprint {
                         fingerprintOf(PREFIXES + keyword + SHAPE));
     }
 
+    // ---- Index layout: a change to what a field writes must change the fingerprint.
+
+    private static final String EVENT_FIELDS =
+        "field:title idx:fieldName \"title\" ; idx:fieldType idx:TextField ; idx:defaultSearch true .\n";
+
+    private static final String TEMPORAL_FIELD =
+        "field:when idx:fieldName \"when\" ; idx:fieldType idx:TemporalField .\n";
+
+    private String eventFingerprint(String fields, String occurrences) {
+        String shape = "ex:EventShape sh:targetClass ex:Event ;\n"
+            + "    sh:property [ idx:field field:title ; sh:path ex:title ]" + occurrences + " .\n";
+        return fingerprintOf(PREFIXES + fields + shape, false, List.of(), null, "http://example.org/EventShape");
+    }
+
+    /**
+     * A TemporalField also writes a span per value, for the temporal operators. An index
+     * built before that cannot answer them, so its fingerprint must no longer match and
+     * startup reports the mismatch. The value is the fingerprint before the span field.
+     */
+    @Test
+    public void anIndexWithATemporalFieldBuiltBeforeSpansNoLongerMatches() {
+        assertNotEquals("sha256:8b1a27fadaa476398f2ff66b0e6bb857e0a90404f251acb54d625d97ea411e41",
+            eventFingerprint(EVENT_FIELDS + TEMPORAL_FIELD, " ;\n    sh:property [ idx:field field:when ; sh:path ex:when ]"));
+    }
+
+    /** ... and an index with no temporal field is unaffected, so it raises no false alarm. */
+    @Test
+    public void anIndexWithNoTemporalFieldKeepsItsFingerprint() {
+        assertEquals("sha256:3fb881edcc0f743ccddd2d59b4829a8b5925743d02addae549fdb6860d625da1",
+            eventFingerprint(EVENT_FIELDS, ""));
+    }
+
     // ---- Format.
 
     @Test
