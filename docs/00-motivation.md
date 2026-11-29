@@ -14,9 +14,10 @@ number of hits, and counts of each value for the filters beside the results.
 In SPARQL, each of these conditions is a graph pattern. A search for features named
 "creek" in Western Australia, inside a bounding box, with counts by type, joins the
 text matches to the state of each match, to its geometry and to its type, then groups
-and counts. The query engine evaluates every candidate along every path before it can
-sort, page or count. The work grows with the number of candidates. A word that matches
-100,000 resources produces 100,000 rows for each join, even when the page shows ten.
+and counts. A total, a sort or a count covers the whole result set, so the engine must
+join every candidate along every path before it can return the first page. The work
+grows with the number of candidates: a word that matches 100,000 resources gives
+100,000 rows to each join, even when the page shows ten.
 
 The classic `jena-text` index, configured with `text:entityMap`, indexes one Lucene
 document per triple. `text:query` returns the subjects whose literal matches the text.
