@@ -7,7 +7,7 @@ These pages describe the SHACL entity-per-document index in `jena-text`: the
 
 | Page | Answers |
 |---|---|
-| [00-motivation.md](00-motivation.md) | What problem does the index address, how, and at what cost? |
+| [00-motivation.md](00-motivation.md) | What is the index for, and how does it work? |
 | [01-user-guide.md](01-user-guide.md) | How do I configure an index, run it in Fuseki and run my first queries? |
 | [02-sparql-api.md](02-sparql-api.md) | What are the arguments and bindings of `luc:query`, `luc:match`, `luc:nestedMatch`, `luc:fields`, `luc:facet`, `luc:config` and `luc:stats`, and the CQL2-JSON filters? |
 | [03-configuration.md](03-configuration.md) | What does each `text:` and `idx:` configuration term do? |
