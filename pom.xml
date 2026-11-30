@@ -71,7 +71,7 @@
     <ver.jakarta.json>2.0.1</ver.jakarta.json>
 
     <!-- These two must be in-step -->
-    <ver.jetty>12.1.14</ver.jetty>
+    <ver.jetty>12.1.15</ver.jetty>
     <ver.jakarta-servlet>6.1.0</ver.jakarta-servlet>
 
     <!--
@@ -102,8 +102,8 @@
     <ver.commons-fileupload>2.0.0-M5</ver.commons-fileupload>
 
     <ver.dexxcollection>0.7</ver.dexxcollection>
-    <ver.micrometer>1.17.2</ver.micrometer>
-    <ver.roaringbitmap>1.6.29</ver.roaringbitmap>
+    <ver.micrometer>1.18.0</ver.micrometer>
+    <ver.roaringbitmap>1.6.30</ver.roaringbitmap>
     <ver.opencsv>5.12.0</ver.opencsv>
 
     <!-- Testing -->
@@ -125,7 +125,7 @@
     <ver.jts>1.20.0</ver.jts>
     <ver.jdom2>2.0.6.1</ver.jdom2>
     <!-- Used in jena-fuseki-mod-geosparql -->
-    <ver.selenium-java>4.52.0</ver.selenium-java>
+    <ver.selenium-java>4.53.0</ver.selenium-java>
     <ver.webdrivermanager>6.4.0</ver.webdrivermanager>
 
     <!-- Plugins -->
@@ -138,7 +138,7 @@
     <ver.plugin.enforcer>3.7.0</ver.plugin.enforcer>
     <ver.plugin.cyclonedx>2.9.3</ver.plugin.cyclonedx>
     <ver.plugin.spdx>0.7.0</ver.plugin.spdx>
-    <ver.plugin.flatten>1.9.0</ver.plugin.flatten>
+    <ver.plugin.flatten>1.10.0</ver.plugin.flatten>
 
   </properties>
 
