@@ -32,19 +32,28 @@ The classic `text:query` index is unchanged.
 
 ## Results
 
-Warm response times in ms, median / 95th percentile, selected tasks. Same queries and
-answers on both engines; 16.8 million quads of the ASGS knowledge graph; 6 CPUs each.
+Fuseki with this index against QLever on 16.8 million quads of the ASGS knowledge graph,
+6 CPUs each. Each engine used the features it offers for search: Fuseki the Lucene index
+with CQL2-JSON filters; QLever its text index, materialized views and GeoSPARQL. Both
+returned the same answers for all 166 feature cases.
 
-| Task | Fuseki with Lucene index | QLever |
-|---|---|---|
-| Search page | 10.2 / 64.8 | 68.7 / 7,024.8 |
-| Facet counts | 18.9 / 84.8 | 124.0 / 6,860.2 |
-| Facet counts, no text or filter | 61.7 / 62.7 | 9.6 / 19.3 |
-| Map features in a box | 52.1 / 596.1 | 97.1 / 3,680.7 |
-| Feature detail | 5.1 / 6.3 | 52.3 / 58.4 |
-| Document search | 5.6 / 7.5 | 20.6 / 25.5 |
+Warm response times in ms, median / 95th percentile, and SPARQL queries per request:
 
-At 49.5 million quads (457,401 documents, 4 CPUs), search with facets took 21.6 / 141.5 ms.
+| Task | Fuseki | QLever | Queries, Fuseki | Queries, QLever |
+|---|---|---|---|---|
+| Search page with total | 10.2 / 64.8 | 68.7 / 7,020 | 1 | 2 |
+| Facet counts | 18.9 / 84.8 | 124 / 6,860 | 1 | 1 + one per selected facet |
+| Facet counts, no text or filter | 61.7 / 62.7 | 9.6 / 19.3 | 1 | 1 |
+| Map features in a box | 52.1 / 596 | 97.1 / 3,680 | 1 | 1 |
+| Feature detail | 5.1 / 6.3 | 52.3 / 58.4 | 1 | 1 |
+| Document search with total | 5.6 / 7.5 | 20.6 / 25.5 | 1 | 2 |
+
+Fuseki runs one stored query per task, with the search form passed as a text query and a
+CQL2-JSON filter. QLever needs a separate stored query for each form shape (number of
+words, facet clauses, area range, map box), because its text search takes each word as a
+constant and it has no filter argument.
+
+At 49.5 million quads (457,401 documents, 4 CPUs), search with facets took 21.6 / 142 ms.
 
 Method and full results: [asgs-rdf](https://github.com/recalcitrantsupplant/asgs-rdf).
 
