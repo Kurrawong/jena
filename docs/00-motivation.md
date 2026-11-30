@@ -39,6 +39,7 @@ answers on both engines; 16.8 million quads of the ASGS knowledge graph; 6 CPUs 
 |---|---|---|
 | Search page | 10.2 / 64.8 | 68.7 / 7,024.8 |
 | Facet counts | 18.9 / 84.8 | 124.0 / 6,860.2 |
+| Facet counts, no text or filter | 61.7 / 62.7 | 9.6 / 19.3 |
 | Map features in a box | 52.1 / 596.1 | 97.1 / 3,680.7 |
 | Feature detail | 5.1 / 6.3 | 52.3 / 58.4 |
 | Document search | 5.6 / 7.5 | 20.6 / 25.5 |
