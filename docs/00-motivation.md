@@ -47,6 +47,11 @@ Warm response times in ms, median / 95th percentile, and SPARQL queries per requ
 | Map features in a box | 52.1 / 596 | 97.1 / 3,680 | 1 | 1 |
 | Feature detail | 5.1 / 6.3 | 52.3 / 58.4 | 1 | 1 |
 | Document search with total | 5.6 / 7.5 | 20.6 / 25.5 | 1 | 2 |
+| Search page with total and facets, *s* facets selected | | | 2, or 1 combined | 3 + *s* |
+
+The last row combines the first two, as a search page sends them once a user has selected
+facet values. Fuseki can also run `luc:query` and `luc:facet` in one SPARQL query, which
+shares one Lucene search.
 
 Fuseki runs one stored query per task, with the search form passed as a text query and a
 CQL2-JSON filter. QLever needs a separate stored query for each form shape (number of
