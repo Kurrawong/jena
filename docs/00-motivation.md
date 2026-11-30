@@ -32,11 +32,18 @@ The classic `text:query` index is unchanged.
 
 ## Results
 
-ASGS knowledge graph: 49.5 million quads, 457,401 documents, one 4-CPU machine.
+Warm response times in ms, median / 95th percentile, selected tasks. Same queries and
+answers on both engines; 16.8 million quads of the ASGS knowledge graph; 6 CPUs each.
 
-- Search with facets: 21.6 ms median, 141.5 ms 95th percentile.
-- Against QLever, on the 16.8 million quads before the statistics release: search page
-  10.2 ms against 68.7 ms median, facets 18.9 ms against 124.0 ms.
+| Task | Fuseki with Lucene index | QLever |
+|---|---|---|
+| Search page | 10.2 / 64.8 | 68.7 / 7,024.8 |
+| Facet counts | 18.9 / 84.8 | 124.0 / 6,860.2 |
+| Map features in a box | 52.1 / 596.1 | 97.1 / 3,680.7 |
+| Feature detail | 5.1 / 6.3 | 52.3 / 58.4 |
+| Document search | 5.6 / 7.5 | 20.6 / 25.5 |
+
+At 49.5 million quads (457,401 documents, 4 CPUs), search with facets took 21.6 / 141.5 ms.
 
 Method and full results: [asgs-rdf](https://github.com/recalcitrantsupplant/asgs-rdf).
 
