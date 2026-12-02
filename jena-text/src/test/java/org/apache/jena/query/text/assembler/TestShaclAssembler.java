@@ -358,9 +358,7 @@ public class TestShaclAssembler {
 
             Resource tempField = model.createResource(EX + "eventDateField_" + fieldTypeRes.getLocalName())
                 .addProperty(model.createProperty(IndexVocab.NS, "fieldName"), "eventDate")
-                .addProperty(model.createProperty(IndexVocab.NS, "fieldType"), fieldTypeRes)
-                .addProperty(model.createProperty(IndexVocab.NS, "storeLiteralMetadata"),
-                    model.createTypedLiteral(true));
+                .addProperty(model.createProperty(IndexVocab.NS, "fieldType"), fieldTypeRes);
 
             Resource bookShape = model.createResource(EX + "BookShape_" + fieldTypeRes.getLocalName())
                 .addProperty(model.createProperty(SH, "targetClass"),

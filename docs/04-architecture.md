@@ -191,10 +191,9 @@ doc-ID order. It checks the segment's `FieldInfo` once for each field and segmen
 | Any | No `FieldInfo` | Nothing: no document in the segment has the field |
 
 All stored fields to read are decoded together, with one `DocumentStoredFieldVisitor`
-restricted to those fields and their datatype and language twins.
-`LiteralFieldSupport.reconstructNode` turns values from either source into RDF terms. A
-doc value passes no datatype or language; the stored path also passes none for such a
-field. A field with `idx:stored false` returns nothing, even when it has a doc value.
+restricted to those fields. `LiteralFieldSupport.reconstructNode` turns values from either
+source into RDF terms, typed from the field. A field with `idx:stored false` returns
+nothing, even when it has a doc value.
 
 `luc:match` passes the values to `selectStoredValue`, which picks the value that the text
 query matches. `luc:nestedMatch` reads child documents. A block is always in one segment
