@@ -23,12 +23,11 @@ Rules that apply to every property function:
 - `luc:query` returns `?hit`. Per-hit detail comes from three other property functions
   that join on `?hit`: `luc:match` (which fields matched), `luc:nestedMatch` (the nested
   child records the filter selected) and `luc:fields` (field values).
-- `luc:query` has no `?match` slot.
 - Arguments are fixed in position and number. Two optional eighth arguments are the
   exceptions: `after` on `luc:query` and `countMode` on `luc:facet`. The type of an
   argument never changes how the others are read.
 - Use `""` for an unused `cqlFilter` or `sortSpec`.
-- Highlighting is reserved for later and is not part of the `luc:query` signature.
+- Highlighting is reserved and is not part of the `luc:query` signature.
 
 ## luc:query
 
@@ -53,16 +52,11 @@ The subject list has 1 to 6 elements, in this order:
 | 5 | `(?hit ?entity ?score ?totalHits ?rank)` |
 | 6 | `(?hit ?entity ?score ?totalHits ?rank ?cursor)`. Needs the eighth argument, `after` |
 
-`?score`, `?totalHits`, `?rank` and `?cursor` must be variables. `?entity` may be a
-variable or an IRI to filter on.
-
-`luc:query` reads the entity IRI from the index only when the subject list has an
-`?entity` element. `(?hit)` alone reads no stored field. Use it when the query needs only
-`luc:match`, `luc:nestedMatch` or `luc:fields` rows.
-
-There is no `?graph` element; see [Graph Scoping](#graph-scoping). An older query that
-names `?graph` as the sixth element has no eighth argument, so it fails when the query is
-built.
+- `?score`, `?totalHits`, `?rank` and `?cursor` must be variables. `?entity` may be a
+  variable or an IRI to filter on.
+- Use `(?hit)` alone when the query needs only `luc:match`, `luc:nestedMatch` or
+  `luc:fields` rows. It reads no stored field.
+- There is no `?graph` element. See [Graph Scoping](#graph-scoping).
 
 The object list has 7 arguments, or 8 with `after` for [cursor paging](#cursor-paging).
 
@@ -93,15 +87,11 @@ An unknown field IRI is a query error.
 
 Lucene's classic
 [`QueryParser`](https://lucene.apache.org/core/10_3_1/queryparser/org/apache/lucene/queryparser/classic/package-summary.html#package.description)
-parses the string. With more than one field in `fieldSpec`, `MultiFieldQueryParser` parses
-it. Hits are scored with BM25.
-
-The full classic syntax is available with no extra configuration:
+parses the string. Hits are scored with BM25. The full classic syntax is available:
 
 - phrases
 - `AND`, `OR`, `NOT`, `+` and `-`
-- wildcards: `quan*`, `qu?ntum`, and leading wildcards such as `*tum`. Lucene disables
-  leading wildcards by default; this index enables them.
+- wildcards: `quan*`, `qu?ntum`, and leading wildcards such as `*tum`
 - fuzzy terms: `learnimg~1`
 - proximity: `"machine networks"~2`
 - boosts: `quantum^4`
@@ -121,15 +111,15 @@ analyzer of each target field:
 `text:splitOnWhitespace` and `text:autoGeneratePhraseQueries` change this. See
 [Index Resources](03-configuration.md#index-resources).
 
-A client that passes user input as plain text must escape the characters that the
-classic parser reads as syntax. `/` occurs often in codes. Unescaped, `E45/5326` starts a
-regular expression and the search fails.
+Rules:
 
-Put structured predicates in `cqlFilter`: `=`, ranges, `in`, `between`, spatial operators
-and same-child correlation. Put field scoping in `fieldSpec`. A `fieldName:value` prefix
-in the query string uses internal Lucene field names and bypasses field IRIs.
-
-Tests: `TestLuceneQuerySyntax`, `TestQueryParserSettings`.
+- Escape the characters that the classic parser reads as syntax when you pass user input
+  as plain text. An unescaped `/`, as in `E45/5326`, starts a regular expression and the
+  search fails.
+- Put structured predicates in `cqlFilter`: `=`, ranges, `in`, `between`, spatial
+  operators and same-child correlation.
+- Put field scoping in `fieldSpec`. A `fieldName:value` prefix in the query string uses
+  internal Lucene field names and bypasses field IRIs.
 
 ### Return bindings
 
@@ -144,25 +134,16 @@ Tests: `TestLuceneQuerySyntax`, `TestQueryParserSettings`.
 
 #### When to use `?rank`
 
-SPARQL results arrive in order, so most queries do not need `?rank`. Use it when the
-consumer receives an unordered result, such as a `CONSTRUCT` graph.
-
-`?score` cannot restore the order:
-
-- A match-all query (`*`) gives every document the score `1.0`.
-- Relevance scores can tie. The demo dataset has two hits at `3.6702733`.
-
-`?rank` increases strictly and gives the order the engine returned, for relevance order
-and for a sort spec.
+Use `?rank` when the consumer receives an unordered result, such as a `CONSTRUCT` graph.
+`?rank` increases strictly and gives the engine's order, for relevance order and for a
+sort spec. `?score` cannot restore the order, because scores can tie: a match-all query
+(`*`) gives every hit the score `1.0`.
 
 #### `?score` under a sort spec
 
-Lucene does not score documents when a sort is applied. For a sorted search, `?score` is
-`1/(1+rank)`: the first hit has `1.0`, the second `0.5`, and so on. The value depends only
-on rank, so a hit keeps its score when a later page runs the search again with a larger
-window.
-
-A sorted search's `?score` is not a relevance value. Use `?rank` for order.
+For a sorted search, `?score` is `1/(1+rank)`: the first hit has `1.0`, the second `0.5`,
+and so on. It is a position value with no relevance meaning. A hit keeps its score on
+every page. Use `?rank` for order.
 
 ### Examples
 
@@ -173,64 +154,22 @@ Search all default-search fields:
   luc:query ("default" "default" "machine learning" "" "" 20 0) .
 ```
 
-Search one field:
-
-```sparql
-(?hit ?entity ?score)
-  luc:query (
-    "default"
-    '["urn:jena:lucene:field#title"]'
-    "machine learning"
-    ""
-    ""
-    20
-    0
-  ) .
-```
-
 Search with a CQL filter:
 
 ```sparql
 (?hit ?entity ?score ?totalHits)
-  luc:query (
-    "default"
-    "default"
-    "learning"
+  luc:query ("default" "default" "learning"
     '{"op":"=","args":[{"property":"urn:jena:lucene:field#category"},"Technology"]}'
-    ""
-    20
-    0
-  ) .
-```
-
-Sort by one field:
-
-```sparql
-(?hit ?entity ?score)
-  luc:query (
-    "default"
-    "default"
-    "learning"
-    ""
-    '{"field":"urn:jena:lucene:field#year","order":"desc"}'
-    10
-    0
-  ) .
+    "" 20 0) .
 ```
 
 Sort by two fields:
 
 ```sparql
 (?hit ?entity ?score)
-  luc:query (
-    "default"
-    "default"
-    "learning"
-    ""
+  luc:query ("default" "default" "learning" ""
     '[{"field":"urn:jena:lucene:field#year","order":"desc"},{"field":"urn:jena:lucene:field#title"}]'
-    10
-    0
-  ) .
+    10 0) .
 ```
 
 ### Paging
@@ -243,16 +182,11 @@ Sort by two fields:
 ```
 
 - `?totalHits` is the full match count. Use it to calculate the number of pages.
-- Lucene collects `offset + limit` hits and `luc:query` returns the last `limit` of them.
-  The cost grows with `offset`. For deep pages, use [cursor paging](#cursor-paging).
-- When `luc:query` and `luc:facet` share a search (see [Shared Execution](#shared-execution)),
-  the cached hit list grows to the largest window in the query. Each caller gets its own
-  page.
-- A negative `offset` is a query error. A negative `limit` returns every hit from `offset`
-  on. A `limit` of `0` returns 10 hits.
-- Hits that tie on every sort key are in Lucene's index order. That order changes when an
-  entity is re-inserted. For a stable order, add the [entity IRI key](#entity-iri) as the
-  last sort key, or use cursor paging, which adds it.
+- The cost of a page grows with `offset`. For deep pages, use
+  [cursor paging](#cursor-paging).
+- Hits that tie on every sort key are in index order. That order changes when an entity
+  is re-inserted. For a stable order, add the [entity IRI key](#entity-iri) as the last
+  sort key, or use cursor paging, which adds it.
 
 ### Cursor paging
 
@@ -314,12 +248,8 @@ A constant in the value element keeps only that value. This happens when `?field
 
 ### Purpose
 
-`luc:match` is the only property function that gives per-hit match detail. It joins to
+Use `luc:match` to find which fields of each hit matched the text query. It joins to
 `luc:query` through `?hit` and returns one row per matched field.
-
-The first `luc:match` call computes match details for every hit `luc:query` returned, in
-one pass over the index. Later calls read them from memory. A query without `luc:match`
-does not compute them.
 
 ### Return bindings
 
@@ -330,10 +260,11 @@ does not compute them.
 | `?value` | IRI or literal | The field value the query matched. Unbound for a field with `idx:stored false` |
 | `?snippet` | literal | Reserved for highlighting |
 
-On a multi-valued field, `?value` is the first value the query matches. A field read from
-doc values (see [03-configuration.md](03-configuration.md#where-values-are-kept)) lists its
-values in byte order. When no single value matches, for example for a phrase across two
-values, `?value` is the first value in byte order.
+On a multi-valued field, `?value` is the first value the query matches. When no single
+value matches, for example for a phrase across two values, `?value` is the first value. A
+field read from doc values (see
+[03-configuration.md](03-configuration.md#where-values-are-kept)) orders its values by
+bytes.
 
 ### Example
 
@@ -358,10 +289,8 @@ only that field's values.
 
 ### Purpose
 
-`luc:nestedMatch` returns the `idx:nested` child documents that satisfied the CQL filter.
-`luc:match` reports which fields matched the text query. `luc:nestedMatch` reports which
-child records the filter selected and what they contain. It joins to `luc:query` through
-`?hit`.
+Use `luc:nestedMatch` to find which `idx:nested` child records the CQL filter selected,
+and what they contain. It joins to `luc:query` through `?hit`.
 
 It returns only fields declared `idx:stored true` inside the nested block. A field that is
 indexed but not stored can be filtered on, but returns no value.
@@ -402,13 +331,9 @@ SELECT ?entity ?record ?field ?value WHERE {
 - A negated nested clause (`{"op":"not",...}`) returns no rows for that clause.
 - The rows do not depend on how a clause is written. `=` and `in` on the same value return
   the same records. A clause on an `idx:facetHierarchy` level returns the same records as a
-  clause on any other field: a nested-scoped hierarchy field compiles to a block join at
-  every level. A root-scoped hierarchy field compiles to a taxonomy drill-down.
+  clause on any other field.
 - At most 100 child records per hit are returned. For a hit with more, the first 100 are
   returned and a warning is logged.
-- The first `luc:nestedMatch` call computes the records for every hit `luc:query`
-  returned: one child query per hit, against the index state that `luc:query` searched. A
-  query without `luc:nestedMatch` does not compute them.
 
 ## luc:fields
 
@@ -422,13 +347,14 @@ The object is always `()`.
 
 ### Purpose
 
-`luc:fields` returns field values for each hit from the Lucene index, with no join to the
-graph. Use it to get one or two values for many hits, such as an identifier for every hit
-of a large search. It joins to `luc:query` through `?hit`.
+Use `luc:fields` to get one or two field values for many hits, such as an identifier for
+every hit of a large search. It reads the values from the index, with no join to the
+graph. It joins to `luc:query` through `?hit`.
 
 It acts like a triple pattern with `?hit` as subject, with one row per value. A variable in
 the field element ranges over every returnable root field. A field IRI selects one field.
-Use one pattern per field to get one column per field.
+Use one pattern per field to get one column per field. With `?hit` unbound, it returns
+rows for every hit of the search.
 
 A returnable root field has `idx:stored true` and an occurrence on the shape itself. A
 field that occurs only inside an `idx:nested` block is not returnable. `LATLON` fields are
@@ -460,10 +386,6 @@ SELECT ?id WHERE {
 }
 ```
 
-With only `?hit` bound, `luc:query` reads no entity IRI. When `field:collarId` is a
-sortable `KEYWORD` field, `luc:fields` reads it from its doc value, and the query reads no
-stored field.
-
 ### With luc:match
 
 `luc:fields` and `luc:match` both join on `?hit`, so each hit gives every combination of
@@ -473,22 +395,14 @@ keep only the pairs that both produce.
 
 ### Errors
 
-Each of these is a query error that names the field:
+Each of these is a query error that names the field. The error is raised on the first
+call.
 
 - a field IRI not configured in any index of the dataset. In a query over two indexes, a
   field of one index gives no rows for the hits of the other.
 - a field with `idx:stored false`
 - a field that occurs only inside an `idx:nested` block. Use `luc:nestedMatch` for those.
 - a read after the index was refreshed under the search (see [Shared Execution](#shared-execution))
-
-The errors are raised on the first call, because the index is known only after
-`luc:query` has run.
-
-### Reads
-
-The first call for a field reads it for every hit `luc:query` returned, in one pass in
-Lucene doc-ID order, and caches the values. Later calls are lookups. With `?hit` unbound,
-it reads every hit `luc:query` cached. The cache holds one entry per value.
 
 ## luc:facet
 
@@ -544,7 +458,7 @@ range facets.
 
 ### Count modes
 
-`luc:facet` counts in one of two modes. The names come from Lucene's `DrillSideways`.
+`luc:facet` counts in one of two modes:
 
 | `countMode` | A field the filter selects on | Every other field |
 |---|---|---|
@@ -553,7 +467,7 @@ range facets.
 
 Use `"sideways"` for a search form. With commodity `cu` or `au` selected, the commodity
 facet shows how many records each commodity gives under the other filters, so the user
-can add or change values. Document type is counted under the full filter.
+can add or change values.
 
 Use `"drilldown"` for charts and summaries of the result set. A selected field's
 drill-down counts contain only the selected values, and their sum equals what `luc:query`
@@ -565,7 +479,9 @@ returns.
   [Which fields are counted sideways](#which-fields-are-counted-sideways) decide it from the
   filter alone.
 - To show both kinds of count for a field, add a second `luc:facet` with `"drilldown"` to
-  the same query. The two calls are computed separately.
+  the same query.
+- The count mode does not change `luc:query` in the same SPARQL query. Its hits and
+  `?totalHits` use the full filter.
 
 ```sparql
 (?field ?value ?low ?high ?count)
@@ -585,7 +501,7 @@ returns.
 In this example, commodity is counted under the text query and the year range. Document
 type is counted under the text query, the year range and the commodity selection. The
 counts are equal to one `"drilldown"` call per selected field, with that field's clauses
-removed from the filter by the client.
+removed from the filter.
 
 #### Which fields are counted sideways
 
@@ -595,16 +511,15 @@ are true:
 - At least one top-level clause of the filter is on the field. The top-level clauses are
   the arguments of a top-level `and`, or the filter itself when it is a single clause.
 - Each of those clauses is `=` or `in` on a facetable `KEYWORD` field. For a field
-  requested as a range facet, `between`, `<`, `<=`, `>` and `>=` also qualify, so a year
-  range facet is counted without the year range clause. An `or` whose branches all qualify
-  and name the same field also qualifies, such as several selected year buckets.
+  requested as a range facet, `between`, `<`, `<=`, `>` and `>=` also qualify. An `or`
+  whose branches all qualify and name the same field also qualifies, such as several
+  selected year buckets.
 - The field occurs nowhere else in the filter, for example in an `or` with another field
   or in a `not`.
 - The field is not in an `idx:nested` scope and is not a level of an
   `idx:facetHierarchy`.
-- The CQL compiler turns those clauses into one Lucene query in full. An `or` that
-  contains an empty `or` does not qualify, because the compiler pushes an `or` only when it
-  can push every branch.
+- The clauses compile to one Lucene query in full. An `or` that contains an empty `or`
+  does not qualify.
 
 Several clauses on one field form one dimension and are left out together. All other
 clauses stay in the base filter, which applies to all counts: text and spatial clauses,
@@ -614,16 +529,7 @@ not requested.
 A requested field that is not a dimension is counted under the full filter, as in
 `"drilldown"` mode. This includes a field in an `or` with another field, hierarchy
 dimensions (with the drill-down path the filter gives them) and fields in an `idx:nested`
-scope. These fields are counted, so one fixed query text works for every state of a
-form.
-
-The count mode does not change `luc:query` in the same SPARQL query. Its hits and
-`?totalHits` use the full filter.
-
-Sideways counts use Lucene's `DrillSideways`, which runs one search for the full filter and
-one search per dimension. See
-[2026-11-13_luc_facet_sideways_counts_design.md](2026-11-13_luc_facet_sideways_counts_design.md)
-for the design and measurements.
+scope.
 
 ### Examples
 
@@ -631,45 +537,16 @@ Flat facets:
 
 ```sparql
 (?field ?value ?low ?high ?count)
-  luc:facet (
-    "default"
-    "default"
-    "learning"
-    '["urn:jena:lucene:field#category"]'
-    ""
-    10
-    0
-  ) .
-```
-
-Filtered facets:
-
-```sparql
-(?field ?value ?low ?high ?count)
-  luc:facet (
-    "default"
-    "default"
-    "learning"
-    '["urn:jena:lucene:field#author"]'
-    '{"op":"=","args":[{"property":"urn:jena:lucene:field#category"},"Technology"]}'
-    10
-    0
-  ) .
+  luc:facet ("default" "default" "learning" '["urn:jena:lucene:field#category"]' "" 10 0) .
 ```
 
 Range facets:
 
 ```sparql
 (?field ?value ?low ?high ?count)
-  luc:facet (
-    "default"
-    "default"
-    "*"
+  luc:facet ("default" "default" "*"
     '[{"field":"urn:jena:lucene:field#year","ranges":[null,2000,2010,2020,null]}]'
-    ""
-    20
-    0
-  ) .
+    "" 20 0) .
 ```
 
 ## luc:config
@@ -682,10 +559,10 @@ Range facets:
 
 ### Purpose
 
-`luc:config` returns the selected index's configuration as triples. A client can use it to
-find the fields and what each field supports, without a copy of the configuration file.
-The index must set [`text:exposeConfig true`](03-configuration.md#textexposeconfig).
-Otherwise the call is a query error.
+Use `luc:config` to find an index's fields and what each field supports. It returns the
+selected index's configuration as triples. The index must set
+[`text:exposeConfig true`](03-configuration.md#textexposeconfig). Otherwise the call is a
+query error.
 
 The result is every triple reachable from the index resource in the configuration file,
 without following `rdf:type`. Only settings written in the file are returned. The defaults
@@ -725,26 +602,11 @@ SELECT ?field ?type WHERE {
 }
 ```
 
-The path of each field of one shape:
-
-```sparql
-PREFIX luc: <urn:jena:lucene:index#>
-PREFIX idx: <urn:jena:lucene:index#>
-PREFIX sh:  <http://www.w3.org/ns/shacl#>
-
-SELECT ?field ?path WHERE {
-  (<http://example.org/config#BookShape> sh:property ?occ) luc:config ("default") .
-  (?occ idx:field ?field) luc:config ("default") .
-  (?occ sh:path ?path) luc:config ("default") .
-}
-```
-
 ### Limits
 
-- A SPARQL property path in the query runs against the dataset, and `luc:config`'s output
-  is not part of the dataset. So `rdf:rest*/rdf:first` cannot walk a list such as a
-  sequence `sh:path`. Use one `luc:config` call per list cell, or `CONSTRUCT` the
-  configuration and query the result.
+- A SPARQL property path cannot read `luc:config` output. For example,
+  `rdf:rest*/rdf:first` cannot walk a sequence `sh:path`. Use one `luc:config` call per
+  list cell, or `CONSTRUCT` the configuration and query the result.
 - Query errors: an index without `text:exposeConfig true`, an unknown selector, and a
   selector that is not a literal.
 - Query build errors: a subject that is not three elements, and an object that is not one
@@ -760,7 +622,7 @@ SELECT ?field ?path WHERE {
 
 ### Purpose
 
-`luc:stats` returns figures about the selected index's Lucene contents as triples: the
+Use `luc:stats` to get figures about the selected index's contents as triples: the
 number of entities and documents, the index size, and for each field the number of
 documents, distinct terms, tokens or points. It is always available; no setting controls
 it.
@@ -796,18 +658,10 @@ configuration file. Field figures have the field IRI as subject. Every value is 
 | `IntField`, `LongField`, `DoubleField`, `TemporalField`, `LatLonField` | `luc:documentCount` | Documents with at least one value in the field |
 | the same | `luc:pointCount` | Points indexed. A `LatLonField` line or polygon is indexed as several triangles, and each triangle counts |
 
-A field with no indexed values reports `0`. A field declared `idx:indexed false` has no
-terms or points, so it also reports `0`.
+A field with no indexed values reports `0`. A field declared `idx:indexed false` also
+reports `0`.
 
 ### Examples
-
-All figures as RDF:
-
-```sparql
-PREFIX luc: <urn:jena:lucene:index#>
-
-CONSTRUCT { ?s ?p ?o } WHERE { (?s ?p ?o) luc:stats ("default") }
-```
 
 Distinct values of each keyword field, joined with `luc:config`, which needs
 [`text:exposeConfig true`](03-configuration.md#textexposeconfig):
@@ -824,16 +678,12 @@ SELECT ?field ?values WHERE {
 
 ### Limits
 
-- Field figures come from Lucene's index statistics, which include deleted documents that
-  are not yet merged away. After updates and deletes, the figures can be higher than what a
-  query finds, until segment merging removes the deleted documents.
-  `luc:deletedDocumentCount` gives the number of such documents.
+- Field figures include deleted documents that are not yet merged away. After updates and
+  deletes, the figures can be higher than what a query finds. `luc:deletedDocumentCount`
+  gives the number of such documents.
 - A field inside an `idx:nested` block is held on child documents, so its
   `luc:documentCount` counts child records.
-- The figures come from the searcher `luc:query` uses, so they include every committed
-  update. They are cached until the next commit. With more than one segment,
-  `luc:termCount` reads every term of every text and keyword field. On a large index, the
-  first call after a commit takes longer than later calls.
+- The figures include every committed update.
 - Query errors: an unknown selector, and a selector that is not a literal.
 - Query build errors: a subject that is not three elements, and an object that is not one
   selector.
@@ -869,29 +719,24 @@ Spatial:
 
 ### `text_query` — analyzer-aware text matching
 
-`=` compares exact terms and applies no analyzer. For text matching through an analyzer,
-such as edge-n-gram typeahead, a lowercased keyword, standard tokenisation or stemming,
-use `text_query`:
+`=` compares exact terms and applies no analyzer. Use `text_query` for text matching
+through an analyzer, such as edge-n-gram typeahead, a lowercased keyword, standard
+tokenisation or stemming:
 
 ```json
 {"op":"text_query","args":[{"property":"urn:jena:lucene:field#title"},"gold mine"]}
 ```
 
-The text is tokenised with the first analyzer found in this order: the field's query
-analyzer, the field's index analyzer, the index-wide analyzer. A `TEXT` field that
-configures no analyzer is searched with `StandardAnalyzer`.
-
-| Tokens | Lucene query |
-|---|---|
-| one | `TermQuery` |
-| more than one | `PhraseQuery` (positional) |
-| none, for example input of only stopwords | matches nothing |
-
-The field's analyzer decides what the field matches. A mismatch gives an empty result and
-no error. See
-[03-configuration.md → Choosing an Analyzer for a TEXT Field](03-configuration.md#choosing-an-analyzer-for-a-text-field).
-An edge-n-gram field matches words in the middle of a value only when it declares
-`text:tokenized true`.
+- The text is tokenised with the first analyzer found in this order: the field's query
+  analyzer, the field's index analyzer, the index-wide analyzer. A `TEXT` field that
+  configures no analyzer uses `StandardAnalyzer`.
+- One token matches that term. Several tokens match as a phrase. No tokens, for example
+  input of only stopwords, matches nothing.
+- The field's analyzer decides what the field matches. A mismatch gives an empty result and
+  no error. See
+  [03-configuration.md → Choosing an Analyzer for a TEXT Field](03-configuration.md#choosing-an-analyzer-for-a-text-field).
+- An edge-n-gram field matches words in the middle of a value only when it declares
+  `text:tokenized true`.
 
 Which operator to use:
 
@@ -903,10 +748,10 @@ Which operator to use:
 
 ### Nested same-child filters
 
-Use these for `idx:nested` child records, such as qualified identifiers,
-`prov:qualifiedAttribution` records and location assessments. Clauses on fields in the
-same nested scope, in the same CQL subtree, fold into one block join. A parent matches
-only when one child satisfies all of those clauses.
+Use these for `idx:nested` child records, such as qualified identifiers or
+`prov:qualifiedAttribution` records. Clauses on fields in the same nested scope, in the
+same CQL subtree, match one child together. A parent matches only when one child
+satisfies all of those clauses.
 
 **Qualified identifier, two `KEYWORD` clauses** (`schema:identifier` with `propertyID` and
 `value`):
@@ -925,24 +770,8 @@ This returns only entities with one identifier record that has `propertyID="comp
 `value="Bellbird"`. An entity where one identifier has the type and another has the value
 does not match.
 
-**Identifier with typeahead** (`KEYWORD` type and edge-n-gram value):
-
-```json
-{
-  "op": "and",
-  "args": [
-    {"op":"=","args":[{"property":"urn:jena:lucene:field#identifierType"},"anumber"]},
-    {"op":"text_query","args":[{"property":"urn:jena:lucene:field#identifierValueText"},"A-94"]}
-  ]
-}
-```
-
-A borehole matches only when one identifier record has `propertyID="anumber"` and a value
-that matches the `A-94` n-gram. The field's analyzer normalises `A-94`; with
-`LowerCaseKeywordAnalyzer` it becomes `a-94`, so the typeahead ignores the case of the
-input.
-
-**Qualified attribution** (`prov:qualifiedAttribution` with `hadRole` and `agent`):
+**Qualified attribution, `KEYWORD` and `TEXT` clauses** (`prov:qualifiedAttribution` with
+`hadRole` and `agent`):
 
 ```json
 {
@@ -955,17 +784,13 @@ input.
 ```
 
 A report matches only when one attribution record has
-`hadRole="Principal Investigator"` and an agent that matches `Sarah Jones`. A report with
-the role on one attribution and the name on another does not match.
-
-`attributionAgentText` is a `TEXT` field with no analyzer override. The input is tokenised
-the same way as the index, so `"Sarah Jones"` matches `"Dr Sarah Jones"` as a phrase. Do
-not use an n-gram twin field for names. See
+`hadRole="Principal Investigator"` and an agent that matches `Sarah Jones` as a phrase.
+For names, use a `TEXT` field without an n-gram twin. See
 [03-configuration.md → Person names](03-configuration.md#person-names).
 
-The fold applies within one CQL subtree. A clause in `queryString` and a clause in
-`cqlFilter` are in different subtrees and do not fold. For same-child matching, put both
-clauses in `cqlFilter`, with `=` and `text_query` as shown above.
+Clauses match one child together only within one CQL subtree. A clause in `queryString`
+and a clause in `cqlFilter` are in different subtrees. For same-child matching, put both
+clauses in `cqlFilter`.
 
 ### Naming a field
 
@@ -980,9 +805,9 @@ error.
 
 ### Clauses that raise an error
 
-The CQL compiler applies every clause of a filter, or refuses the query with a message
-that names the clause. Inside an `or`, one clause that cannot be applied refuses the whole
-query. These clauses raise an error:
+Every clause of a filter is applied, or the query is refused with a message that names
+the clause. Inside an `or`, one clause that cannot be applied refuses the whole query.
+These clauses raise an error:
 
 | Clause | Reason |
 |---|---|
@@ -997,44 +822,23 @@ This section describes the target model. It is not implemented. Design:
 [graph filtering target model](2026-04-08-graph-filtering-target-model.md) and
 [source graph indexing](2026-07-31_source_graph_indexing_design.md).
 
-An entity's document is built from a union of all graphs, so its values can come from
-several graphs. There is no single graph to bind per hit.
-
 - Graph scoping is a document-level CQL filter. `luc:query` has no `?graph` result
-  element.
+  element, and the property function signatures do not change.
 - The filter target is a reserved synthetic field IRI,
   `urn:jena:lucene:field#sourceGraph`.
 - The field is a multi-valued `KEYWORD` field that holds every graph read while indexing
-  the entity's document.
-
-Example filter:
+  the entity's document. Graph provenance applies to the whole document. It is not
+  recorded per match.
+- An index-time option may restrict indexing to a configured set of graphs. With that
+  option, `sourceGraph` holds only the indexed graphs. This option is deferred.
 
 ```json
 {"op":"=","args":[{"property":"urn:jena:lucene:field#sourceGraph"},"http://example.org/graph/A"]}
 ```
 
-Consequences:
-
-- A graph restriction works like any other CQL field filter.
-- The property function signatures do not change.
-- Graph provenance applies to the whole document. It is not recorded per match.
-
-Deferred design:
-
-- An index-time option may restrict indexing to a configured set of graphs. With that
-  option, `sourceGraph` holds only the indexed graphs.
-
 ## Sort Specs
 
 A sort field is a field IRI. A Lucene field name is not accepted.
-
-Single sort:
-
-```json
-{"field":"urn:jena:lucene:field#year","order":"desc"}
-```
-
-Multi-sort:
 
 ```json
 [
@@ -1042,6 +846,8 @@ Multi-sort:
   {"field":"urn:jena:lucene:field#title"}
 ]
 ```
+
+A single sort object without the array is also accepted.
 
 | Key | Values | Default |
 |---|---|---|
@@ -1059,13 +865,10 @@ A sort that the index cannot carry out is a query error:
 
 - an unknown field IRI, including a misspelled [entity IRI key](#entity-iri)
 - a field without sort doc values. A `KEYWORD` field needs `idx:sortable`. A numeric or
-  temporal field needs `idx:sortable` or `idx:facetable`, which write the same doc values.
+  temporal field needs `idx:sortable` or `idx:facetable`.
 - a `TEXT` or `LatLon` field
 - a field that occurs only inside `idx:nested` blocks, without a
   [selector](#nested-sort-selector)
-
-A search that fails for one of these reasons, or because its `queryString` does not
-parse, raises an error.
 
 ### Entity IRI
 
@@ -1083,20 +886,13 @@ when an entity is updated or re-inserted. It also works as any other key: with `
 alone, or first.
 
 - IRIs compare by code point, which is the byte order of their UTF-8 form. Jena's
-  `ORDER BY STR(?entity)` also compares by code point (since apache/jena GH-4300), so the
-  key and `ORDER BY` give the same order, including for characters beyond U+FFFF.
+  `ORDER BY STR(?entity)` also compares by code point, so the key and `ORDER BY` give the
+  same order.
 - `missing` has no effect, because every entity has an IRI.
 - A `selector` is an error.
-
-The key reads the entity IRI doc value. Indexes have written this doc value since
-2026-10-12 (`d6f0091`, #195). If an index holds any document written before then, a sort
-by the key or a `luc:query` that pages by cursor raises `[LUC_ENTITY_SORT_NEEDS_REBUILD]`.
-Rebuild the index to fix it.
-
-The key adds cost to a deep `offset` when many hits tie on the earlier keys, because each
-tied hit is compared by IRI. At depth 59,990 the cost doubled on a year sort and was four
-times higher in relevance order. A sort with unique values, and the first pages of any
-sort, cost the same with or without the key.
+- On an index that holds documents written before the key existed, a sort by the key or
+  cursor paging raises `[LUC_ENTITY_SORT_NEEDS_REBUILD]`. Rebuild the index to fix it.
+- The key adds cost to a deep `offset` when many hits tie on the earlier keys.
 
 ### Nested Sort Selector
 
@@ -1115,39 +911,25 @@ object. For example, to sort by the identifier value where `identifierType` is
 
 | Key | Meaning |
 |-----|---------|
-| `field` | The child field to sort on. Must be `idx:sortable` |
+| `field` | The child field to sort on. Must be `idx:sortable`. The nested scope comes from this field |
 | `selector.field` | The discriminator field on the same child document |
 | `selector.eq` | The value the discriminator must equal: a string, number or boolean |
 | `order` | `asc` (default) or `desc`, as for a flat sort |
 | `missing` | `first` or `last`: where entities with no matching child go. Default `last` |
 
-The nested scope comes from `field`. It is not part of the sort spec.
-
 - The `selector` chooses which child supplies the sort key. It removes no entities. An
   entity with no matching child stays in the results and is placed by `missing`.
-- To restrict which entities appear, add a clause to `cqlFilter`. A filter clause and a
-  selector can be used together.
+- To restrict which entities appear, add a clause to `cqlFilter`. A `cqlFilter` clause
+  does not change the sort key. A filter clause and a selector can be used together.
 - When an entity has several matching children, the key is the minimum (ascending) or the
-  maximum (descending). With one record per type, the minimum and maximum are equal.
-- Both fields must be in the same `idx:nested` block, so that they are on one child
-  document.
+  maximum (descending).
+- Without a `selector`, a sort on a field that also occurs on the parent uses all the
+  entity's values: an entity with companyID `C-200` and govID `A-000` sorts on `A-000`.
+- Both fields must be in the same `idx:nested` block.
 - A `selector` on a field that is not nested is an error:
   `Sort selector requires a nested field`.
-- Lucene sorts before `limit` and `offset` select the page, so pages over a
-  selector-ordered result set are correct across page boundaries.
 
-#### Why a sort needs its own selector
-
-`cqlFilter` chooses which documents are returned. A sort reads its key from the doc values
-of a document that is already chosen. A filter on the discriminator therefore does not
-change the sort key.
-
-A flat sort on a field that occurs only in nested blocks finds no key on any parent, so it
-is an error, whatever `cqlFilter` contains. Where a field also occurs on the parent, a
-flat sort uses all the entity's values: an entity with companyID `C-200` and govID `A-000`
-sorts on `A-000`. With a `selector`, the key comes from the selected child only.
-
-Data model for the example above. No other index configuration is needed:
+Configuration for the example above:
 
 ```turtle
 :sampleShape idx:nested [
@@ -1181,21 +963,18 @@ search when these match:
 `luc:facet` applies its own parameters, such as facet fields, `maxValues` and `minCount`,
 after the shared search.
 
-A `luc:query` that pages by cursor runs its own search. Its key also includes the `after`
-argument, so `luc:facet` does not share it.
-
-`luc:match`, `luc:nestedMatch` and `luc:fields` find their search through `?hit`. Each
-search in a query labels its hits with its own prefix. In a query with two `luc:query`
-patterns over different searches, each `?hit` joins to the right search.
-
-Entity IRIs, match details, child records and field values are read after the search,
-and only when the query asks for them. They are read against the index state that the
-search used. The search holds its Lucene searcher until `luc:query`'s results are consumed
-or the query is closed or cancelled.
+- A `luc:query` that pages by cursor runs its own search. `luc:facet` does not share it.
+- `luc:match`, `luc:nestedMatch` and `luc:fields` find their search through `?hit`. In a
+  query with two `luc:query` patterns over different searches, each `?hit` joins to the
+  right search.
+- Entity IRIs, match details, child records and field values are read only when the query
+  asks for them. They are read against the index state that the search used. The search
+  holds that state until `luc:query`'s results are consumed or the query is closed or
+  cancelled.
 
 The query fails with an error that asks for it to be run again when both of these are
 true:
 
-- A read happens after the searcher is released, or a later `luc:query` over the same
-  search needs more hits than were fetched.
+- A read happens after the search released its index state, or a later `luc:query` over
+  the same search needs more hits than were fetched.
 - The index was committed after the search.
