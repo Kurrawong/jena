@@ -1754,11 +1754,6 @@ public class ShaclTextIndexLucene extends TextIndexLucene {
 
         String fieldName = fieldDef.getFieldName();
         String lexical = node.getLiteralLexicalForm();
-        if (fieldDef.preservesLiteralMetadata()) {
-            doc.add(new StoredField(LiteralFieldSupport.datatypeField(fieldName),
-                Optional.ofNullable(node.getLiteralDatatypeURI()).orElse("")));
-            doc.add(new StoredField(LiteralFieldSupport.langField(fieldName), node.getLiteralLanguage()));
-        }
 
         switch (fieldDef.getFieldType()) {
             case TEXT -> {

@@ -145,6 +145,7 @@ import org.apache.jena.query.text.changes.TestDatasetMonitor;
     , TestLucQueryHitPath.class
     , TestLucMatchLargeWindow.class
     , TestFieldValueStorage.class
+    , TestFieldStorageDefaults.class
     , TestLucFields.class
     , TestEntityDocValue.class
     // luc:query ties by entity IRI, and cursor paging with the ?cursor subject element

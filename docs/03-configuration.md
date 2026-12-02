@@ -207,8 +207,7 @@ field:publishedOn
     idx:fieldName "publishedOn" ;
     idx:fieldType idx:TemporalField ;
     idx:facetable true ;
-    idx:sortable true ;
-    idx:storeLiteralMetadata true .   # required on TEMPORAL
+    idx:sortable true .
 ```
 
 SPARQL queries name a field by its IRI, for example `urn:jena:lucene:field#title`, in
@@ -268,7 +267,7 @@ These properties go on the field, never on an occurrence.
 |---|---|---|
 | `idx:fieldName` | required | Lucene field name |
 | `idx:fieldType` | `idx:TextField` | `idx:TextField`, `idx:KeywordField`, `idx:IntField`, `idx:LongField`, `idx:DoubleField`, `idx:TemporalField` or `idx:LatLonField`. `idx:DateField` and `idx:DateTimeField` are deprecated aliases for `idx:TemporalField` |
-| `idx:stored` | `true` | `luc:match`, `luc:nestedMatch` and `luc:fields` can return the value. See [Where values are kept](#where-values-are-kept) |
+| `idx:stored` | `false` | `luc:match`, `luc:nestedMatch` and `luc:fields` can return the value. See [Where values are kept](#where-values-are-kept) |
 | `idx:indexed` | `true` | Writes searchable terms or points, so filters on the field work |
 | `idx:facetable` | `false` | Writes facet doc values, so `luc:facet` can count the field |
 | `idx:sortable` | `false` | Writes sort doc values, so sorts on the field run in Lucene |
@@ -277,7 +276,6 @@ These properties go on the field, never on an occurrence.
 | `idx:analyzer` | `text:analyzer`, else `StandardAnalyzer` | Index-time analyzer of a `TEXT` field |
 | `idx:queryAnalyzer` | implied by `idx:analyzer` | Query-time analyzer. See [Query analyzer of an edge-n-gram field](#query-analyzer-of-an-edge-n-gram-field) |
 | `idx:normalizer` | none | `KEYWORD` only; an error on any other type. An analyzer that produces the indexed term and the sort key. The stored value and the facet label keep the raw value |
-| `idx:storeLiteralMetadata` | `false` | Stores the datatype and language tag, so a returned value rebuilds as the original literal. **Required on every `TEMPORAL` field**; without it, loading the configuration fails |
 
 Each write-side flag adds one structure to the index and enables one capability:
 
@@ -299,8 +297,7 @@ A field's sort doc value holds its original value when all of these are true:
 
 - `idx:fieldType` is `idx:KeywordField`;
 - `idx:sortable` is `true`;
-- there is no `idx:normalizer`, so the doc value is the raw lexical form;
-- `idx:storeLiteralMetadata` is `false`, so there is no datatype or language to store.
+- there is no `idx:normalizer`, so the doc value is the raw lexical form.
 
 With `idx:stored true`, such a field is written only as the doc value, and
 `luc:match`, `luc:nestedMatch` and `luc:fields` read it from there. A doc-value read needs
@@ -314,9 +311,18 @@ not hold the original value:
 | `TEXT` | none | — |
 | `KEYWORD`, `idx:sortable`, `idx:normalizer` set | sort doc value | No: it holds the normalized sort key |
 | `KEYWORD`, `idx:facetable` only | `SortedSetDocValuesFacetField` | It is encoded in the shared facet field |
-| `KEYWORD` with `idx:storeLiteralMetadata` | as above | The language tag and datatype are stored separately |
 | `INT`, `LONG`, `DOUBLE` | `SortedNumericDocValuesField` | It holds the number. `"007"^^xsd:integer` returns as `7` |
 | `TEMPORAL` | `SortedNumericDocValuesField` on an epoch twin | No: precision and timezone are lost |
+
+The index keeps no datatype or language tag. A returned value is typed from its field:
+
+- a `KEYWORD` value that looks like an IRI is an IRI, and other `KEYWORD` and `TEXT` values are plain strings, so `"chat"@fr` returns as `"chat"`;
+- an `INT`, `LONG` or `DOUBLE` value has the field's numeric datatype, so `"007"^^xsd:integer` returns as `7`;
+- a `TEMPORAL` value is an `xsd:dateTime` when its lexical form has a time and an `xsd:date` otherwise.
+
+The original literal is in the graph: read it there, by the entity IRI `luc:query` returns.
+`idx:storeLiteralMetadata`, which stored the datatype and language tag, is no longer read;
+a configuration that still has it loads with a warning.
 
 The rule applies to root fields and to nested fields. Both sources return the same term:
 an IRI when the value contains `://` or starts with `urn:`, a plain string otherwise. A

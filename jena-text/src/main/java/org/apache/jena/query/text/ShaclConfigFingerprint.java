@@ -161,7 +161,6 @@ public class ShaclConfigFingerprint {
              + " sortable=" + f.isSortable()
              + " multiValued=" + f.isMultiValued()
              + " defaultSearch=" + f.isDefaultSearch()
-             + " storeLiteralMetadata=" + f.isStoreLiteralMetadata()
              + "}";
     }
 

@@ -88,7 +88,7 @@ public class TestKeywordNormalizerTwinField {
         FieldDef nameText = new FieldDef("nameText", FieldType.TEXT, null,
             true, true, false, false, false, true);
         FieldDef nameSort = new FieldDef("nameSort", FieldType.KEYWORD, null, null,
-            true, true, false, true, false, false, false, null, new LowerCaseKeywordAnalyzer());
+            true, true, false, true, false, false, null, new LowerCaseKeywordAnalyzer());
 
         List<FieldOccurrence> rootOccurrences = Arrays.asList(
             occurrence(nameText, PathFactory.pathLink(NAME_PRED), Collections.singleton(NAME_PRED)),
