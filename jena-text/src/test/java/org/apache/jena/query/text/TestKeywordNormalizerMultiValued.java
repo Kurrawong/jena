@@ -86,7 +86,7 @@ public class TestKeywordNormalizerMultiValued {
             true, true, false, false, false, true);
         // KEYWORD, sortable, MULTI-VALUED, with a lower-casing normalizer.
         FieldDef nameField = new FieldDef("name", FieldType.KEYWORD, null, null,
-            true, true, false, true, true, false, false, null, new LowerCaseKeywordAnalyzer());
+            true, true, false, true, true, false, null, new LowerCaseKeywordAnalyzer());
 
         List<FieldOccurrence> rootOccurrences = Arrays.asList(
             occurrence(titleField, PathFactory.pathLink(TITLE_PRED), Collections.singleton(TITLE_PRED)),

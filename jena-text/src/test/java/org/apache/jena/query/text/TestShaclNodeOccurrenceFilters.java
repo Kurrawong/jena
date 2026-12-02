@@ -51,8 +51,8 @@ public class TestShaclNodeOccurrenceFilters {
 
     /** The identifier example: the CollarId identifier's value, as a root field. */
     private static final String COLLAR_ID_SHAPE = """
-        field:label idx:fieldName "label" ; idx:fieldType idx:KeywordField .
-        field:collarId idx:fieldName "collarId" ; idx:fieldType idx:KeywordField ;
+        field:label idx:fieldName "label" ; idx:fieldType idx:KeywordField ; idx:stored true .
+        field:collarId idx:fieldName "collarId" ; idx:fieldType idx:KeywordField ; idx:stored true ;
             idx:sortable true ; idx:multiValued %s .
         ex:Shape sh:targetClass ex:Site ;
             sh:property [ sh:path rdfs:label ; idx:field field:label ] ;
@@ -152,7 +152,7 @@ public class TestShaclNodeOccurrenceFilters {
     @Test
     public void testFilterWithInOverTwoKinds() {
         ShaclTextIndexLucene index = openIndex("""
-            field:id idx:fieldName "id" ; idx:fieldType idx:KeywordField ; idx:multiValued true .
+            field:id idx:fieldName "id" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:multiValued true .
             ex:Shape sh:targetClass ex:Site ;
                 sh:property [
                     sh:path schema:identifier ;
@@ -178,7 +178,7 @@ public class TestShaclNodeOccurrenceFilters {
     @Test
     public void testFilterWithMinCountOnInnerProperty() {
         ShaclTextIndexLucene index = openIndex("""
-            field:id idx:fieldName "id" ; idx:fieldType idx:KeywordField ; idx:multiValued true .
+            field:id idx:fieldName "id" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:multiValued true .
             ex:Shape sh:targetClass ex:Site ;
                 sh:property [
                     sh:path schema:identifier ;
@@ -203,7 +203,7 @@ public class TestShaclNodeOccurrenceFilters {
     @Test
     public void testFilterWithConstraintOnTheShapeItself() {
         ShaclTextIndexLucene index = openIndex("""
-            field:id idx:fieldName "id" ; idx:fieldType idx:KeywordField ; idx:multiValued true .
+            field:id idx:fieldName "id" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:multiValued true .
             ex:Shape sh:targetClass ex:Site ;
                 sh:property [
                     sh:path schema:identifier ;
@@ -228,7 +228,7 @@ public class TestShaclNodeOccurrenceFilters {
     @Test
     public void testPropertyWithFieldlessNodeShapeIsPartOfFilter() {
         ShaclTextIndexLucene index = openIndex("""
-            field:id idx:fieldName "id" ; idx:fieldType idx:KeywordField ; idx:multiValued true .
+            field:id idx:fieldName "id" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:multiValued true .
             ex:ActiveShape sh:property [ sh:path ex:status ; sh:hasValue ex:Active ] .
             ex:Shape sh:targetClass ex:Site ;
                 sh:property [
@@ -255,8 +255,8 @@ public class TestShaclNodeOccurrenceFilters {
     }
 
     private static final String SAMPLE_STEPS = """
-        field:sampleId idx:fieldName "sampleId" ; idx:fieldType idx:KeywordField ; idx:multiValued true .
-        field:sampleLabel idx:fieldName "sampleLabel" ; idx:fieldType idx:KeywordField ; idx:multiValued true .
+        field:sampleId idx:fieldName "sampleId" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:multiValued true .
+        field:sampleLabel idx:fieldName "sampleLabel" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:multiValued true .
         ex:Shape sh:targetClass ex:Site ;
             sh:property [
                 sh:path ex:hasSample ;
@@ -301,8 +301,8 @@ public class TestShaclNodeOccurrenceFilters {
     @Test
     public void testStepInsideNestedBlockFeedsChildDocument() {
         ShaclTextIndexLucene index = openIndex("""
-            field:sampleName idx:fieldName "sampleName" ; idx:fieldType idx:KeywordField .
-            field:childSampleId idx:fieldName "childSampleId" ; idx:fieldType idx:KeywordField .
+            field:sampleName idx:fieldName "sampleName" ; idx:fieldType idx:KeywordField ; idx:stored true .
+            field:childSampleId idx:fieldName "childSampleId" ; idx:fieldType idx:KeywordField ; idx:stored true .
             ex:Shape sh:targetClass ex:Site ;
                 idx:nested [
                     idx:joinPath ex:hasSample ;
@@ -341,8 +341,8 @@ public class TestShaclNodeOccurrenceFilters {
     @Test
     public void testOwnValueConstraintDoesNotDecideWhetherNodeIsKept() {
         ShaclTextIndexLucene index = openIndex("""
-            field:id idx:fieldName "id" ; idx:fieldType idx:KeywordField ; idx:multiValued true .
-            field:kind idx:fieldName "kind" ; idx:fieldType idx:KeywordField ; idx:multiValued true .
+            field:id idx:fieldName "id" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:multiValued true .
+            field:kind idx:fieldName "kind" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:multiValued true .
             ex:Shape sh:targetClass ex:Site ;
                 sh:property [
                     sh:path schema:identifier ;
@@ -423,7 +423,7 @@ public class TestShaclNodeOccurrenceFilters {
     @Test
     public void testChangeListenerFollowsTypeOnFilteredNode() {
         ShaclTextIndexLucene index = openIndex("""
-            field:id idx:fieldName "id" ; idx:fieldType idx:KeywordField ; idx:multiValued true .
+            field:id idx:fieldName "id" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:multiValued true .
             ex:Shape sh:targetClass ex:Site ;
                 sh:property [
                     sh:path schema:identifier ;
@@ -498,12 +498,12 @@ public class TestShaclNodeOccurrenceFilters {
     @Test
     public void testBulkIndexerAndChangeListenerProduceSameDocuments() {
         String shapes = """
-            field:collarId idx:fieldName "collarId" ; idx:fieldType idx:KeywordField ;
+            field:collarId idx:fieldName "collarId" ; idx:fieldType idx:KeywordField ; idx:stored true ;
                 idx:sortable true ; idx:multiValued true .
-            field:sampleId idx:fieldName "sampleId" ; idx:fieldType idx:KeywordField ; idx:multiValued true .
-            field:sampleName idx:fieldName "sampleName" ; idx:fieldType idx:KeywordField .
-            field:childSampleId idx:fieldName "childSampleId" ; idx:fieldType idx:KeywordField .
-            field:operator idx:fieldName "operator" ; idx:fieldType idx:KeywordField ; idx:multiValued true .
+            field:sampleId idx:fieldName "sampleId" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:multiValued true .
+            field:sampleName idx:fieldName "sampleName" ; idx:fieldType idx:KeywordField ; idx:stored true .
+            field:childSampleId idx:fieldName "childSampleId" ; idx:fieldType idx:KeywordField ; idx:stored true .
+            field:operator idx:fieldName "operator" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:multiValued true .
             ex:Shape sh:targetClass ex:Site ;
                 sh:property [ sh:path ex:operator ; sh:class ex:Organisation ; idx:field field:operator ] ;
                 sh:property [

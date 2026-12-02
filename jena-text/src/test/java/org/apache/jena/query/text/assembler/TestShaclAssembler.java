@@ -255,7 +255,7 @@ public class TestShaclAssembler {
     }
 
     @Test
-    public void testDateFieldRequiresLiteralMetadata() {
+    public void testDateFieldLoadsWithoutLiteralMetadata() {
         Model model = createModel();
 
         Resource dateField = model.createResource(EX + "eventDateField")
@@ -273,10 +273,14 @@ public class TestShaclAssembler {
             .addProperty(TextVocab.pDirectory, model.createLiteral("mem"))
             .addProperty(TextVocab.pShapes, shapesList);
 
-        AssemblerException ex = assertThrows(AssemblerException.class,
-            () -> Assembler.general().open(indexSpec));
-        assertTrue(ex.getCause() instanceof TextIndexException);
-        assertTrue(ex.getCause().getMessage().contains("requires idx:storeLiteralMetadata true"));
+        ShaclTextIndexLucene index = (ShaclTextIndexLucene) Assembler.general().open(indexSpec);
+        try {
+            FieldDef fd = index.getShaclMapping().findFieldByName("eventDate");
+            assertEquals(org.apache.jena.query.text.ShaclIndexMapping.FieldType.TEMPORAL, fd.getFieldType());
+            assertFalse("a field is stored only when it says idx:stored true", fd.isStored());
+        } finally {
+            index.close();
+        }
     }
 
     @Test

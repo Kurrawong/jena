@@ -96,10 +96,10 @@ public class TestSelfBoundOccurrences {
         TextQuery.init();
 
         FieldDef displayTable = new FieldDef("displayTable", FieldType.KEYWORD, null, null,
-            true, true, true, false, true, false, false,
+            true, true, true, false, true, false,
             NodeFactory.createURI(FIELD_NS + "displayTable"));
         FieldDef grouping = new FieldDef("grouping", FieldType.KEYWORD, null, null,
-            true, true, true, false, true, false, false,
+            true, true, true, false, true, false,
             NodeFactory.createURI(FIELD_NS + "grouping"));
 
         // The child node IS the display table, so its occurrence binds the focus node.

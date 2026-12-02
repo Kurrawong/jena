@@ -25,26 +25,15 @@ import java.time.*;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.TemporalAccessor;
 
-import org.apache.jena.datatypes.TypeMapper;
 import org.apache.jena.graph.Node;
 import org.apache.jena.graph.NodeFactory;
 import org.apache.jena.query.text.ShaclIndexMapping.FieldDef;
 import org.apache.jena.query.text.ShaclIndexMapping.FieldType;
 
 public final class LiteralFieldSupport {
-    static final String DATATYPE_SUFFIX = "__datatype";
-    static final String LANG_SUFFIX = "__lang";
     static final String EPOCH_SUFFIX = "__epoch";
 
     private LiteralFieldSupport() {}
-
-    public static String datatypeField(String fieldName) {
-        return fieldName + DATATYPE_SUFFIX;
-    }
-
-    public static String langField(String fieldName) {
-        return fieldName + LANG_SUFFIX;
-    }
 
     public static String epochField(String fieldName) {
         return fieldName + EPOCH_SUFFIX;
@@ -70,17 +59,16 @@ public final class LiteralFieldSupport {
         }
     }
 
-    public static Node reconstructNode(FieldDef fieldDef, String lexical, String datatypeUri, String language) {
+    /**
+     * A value as the index holds it, typed from its field: a keyword that looks like an IRI
+     * is an IRI, other keyword and text values are plain strings, numbers take the field's
+     * numeric datatype, and a temporal value is an xsd:dateTime when it has a time part and
+     * an xsd:date otherwise. The index keeps no datatype or language tag; the graph has the
+     * original literal.
+     */
+    public static Node reconstructNode(FieldDef fieldDef, String lexical) {
         if (lexical == null || fieldDef == null) {
             return null;
-        }
-        String dt = blankToNull(datatypeUri);
-        String lang = blankToNull(language);
-        if (lang != null) {
-            return NodeFactory.createLiteralLang(lexical, lang);
-        }
-        if (dt != null) {
-            return NodeFactory.createLiteralDT(lexical, TypeMapper.getInstance().getSafeTypeByName(dt));
         }
         return switch (fieldDef.getFieldType()) {
             case KEYWORD -> ShaclTextIndexLucene.looksLikeUri(lexical)
@@ -96,10 +84,6 @@ public final class LiteralFieldSupport {
                     : org.apache.jena.datatypes.xsd.XSDDatatype.XSDdate);
             case LATLON -> null;
         };
-    }
-
-    public static String blankToNull(String value) {
-        return value == null || value.isEmpty() ? null : value;
     }
 
     /**

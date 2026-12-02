@@ -134,8 +134,11 @@ public class TestFieldStorageDefaults {
 
     @Test
     public void fieldWithoutIdxStoredIsNotStored() {
-        assertEquals(Set.of(), valuesOfE1("title"), "a text field that does not say idx:stored returns nothing");
-        assertEquals(Set.of(), valuesOfE1("code"), "a keyword field that does not say idx:stored returns nothing");
+        for (String field : List.of("title", "code")) {
+            QueryExecException ex = assertThrows(QueryExecException.class, () -> valuesOfE1(field),
+                field + " does not say idx:stored, so luc:fields has nothing to return");
+            assertTrue(ex.getMessage().contains("idx:stored false"), ex.getMessage());
+        }
     }
 
     @Test
