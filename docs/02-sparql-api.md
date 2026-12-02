@@ -256,16 +256,15 @@ Sort by two fields:
 
 ### Cursor paging
 
-A cursor marks one hit's place in the result order. `luc:query` with a cursor in `after`
-returns the hits after that place.
-
-#### Walk a result set
+A cursor marks a hit's place in the result order; `luc:query` with a cursor in `after`
+returns the hits that follow it. Use it to read a long result set page by page, for an
+export or an infinite scroll. A results page with page numbers can use `offset`.
 
 1. For the first page, pass `"*"` as `after` and bind `?cursor` as the sixth subject
    element.
-2. For each next page, pass the last hit's `?cursor` as `after`. Keep all other arguments
-   the same.
-3. Stop at the last page (see [Find the last page](#find-the-last-page)).
+2. For each next page, pass the last hit's `?cursor` as `after`, with every other
+   argument unchanged.
+3. A page with fewer hits than `limit` is the last.
 
 ```sparql
 SELECT ?entity ?rank ?cursor WHERE {
@@ -274,85 +273,26 @@ SELECT ?entity ?rank ?cursor WHERE {
 } ORDER BY ?rank
 ```
 
-Next page:
-
 ```sparql
   luc:query ("default" "default" "" "" '[{"field":"urn:jena:lucene:field#title"}]' 10 0
              "<the last hit's cursor>") .
 ```
 
-With a cursor, `offset` counts from the hit after the cursor. With `"*"`, `offset` counts
-from the first hit; use this to start at a deep page and continue by cursor.
+- **Order.** With `after`, the [entity IRI key](#entity-iri) is added to the sort, so the
+  order is total and a page boundary cannot skip or repeat a hit.
+- **Cursors.** A cursor is an opaque, URL-safe string. It is valid only with the
+  `sortSpec` it came from, and with any `queryString` and `cqlFilter`.
+- **Relevance order.** A commit can change relevance scores, so a walk in relevance order
+  over a changing index can skip or repeat hits. Sort on a field, or on the entity IRI
+  key, for an exact walk.
 
-#### Find the last page
-
-An empty page ends the walk. To stop one page earlier, use one of these methods:
-
-| Method | Rule | Cost and accuracy |
-|---|---|---|
-| `?totalHits` | Another page follows while the last hit's `?rank` + 1 < `?totalHits` | Runs a separate count. Can be wrong by the number of entities added or removed during the walk |
-| Look ahead | Ask for `limit` + 1 hits. Show `limit` hits and continue from the cursor of the last hit shown. Fewer hits than requested means the last page | No count. Exact for the current index |
-
-Each hit has its own cursor, so a walk can continue from any hit in a page.
-
-#### Order
-
-With `after`, `luc:query` appends the [entity IRI key](#entity-iri), ascending, to
-`sortSpec` when `sortSpec` does not already include it. With no `sortSpec`, the order is
-relevance, then entity IRI. The key makes the order total, so a page boundary between two
-hits cannot skip or repeat a hit. Start every walk from `"*"`, so that all pages use this
-order.
-
-#### Cursor content
-
-- A cursor is opaque. It is unpadded base64url (`A-Z a-z 0-9 - _`), so it can go in a URL
-  query parameter without escaping.
-- It holds the hit's sort values (the entity IRI included), its rank and a hash of the
-  sort. It holds no Lucene document ID, so it stays valid across commits, merges and
-  re-inserted entities. It does not expire.
-- It works only with the `sortSpec` it was read from. It works with any `queryString` and
-  `cqlFilter`.
-- After a cursor, `?rank` and a sorted search's `?score` continue from the cursor's rank.
-  If the index changed after the cursor was read, they count from the hit's rank at that
-  time.
-
-#### Limits
-
-- Relevance order with a non-empty `queryString`: a commit or a merge can change BM25
-  scores. A page read after such a change can skip or repeat hits near the page boundary.
-  Sorted searches, and searches with an empty `queryString`, are not affected.
-- An entity that matches two shapes has one document per shape, with the same IRI. If the
-  two documents tie on every key and a page ends between them, the second is not
-  returned.
-- The cursor's rank + 1 + `offset` + `limit` must fit in a signed 32-bit integer.
-  Otherwise the error is `luc:query cursor position + offset + limit exceeds maximum`.
-
-#### Errors
-
-A sixth subject element without `after`, or with `after` set to `""`, fails when the query
-is built. The message starts `luc:query's sixth subject element, ?cursor, needs paging by
-cursor`.
-
-These errors start with a fixed marker that a client can match:
+Errors start with a marker a client can match:
 
 | Marker | Cause |
 |---|---|
-| `[LUC_CURSOR_MALFORMED]` | `after` is not a cursor that `luc:query` returned: not base64url, truncated, extended, or holding values of the wrong types |
-| `[LUC_CURSOR_OTHER_SORT]` | `after` is a cursor from a search with a different `sortSpec`. Relevance order counts as a different sort |
-| `[LUC_ENTITY_SORT_NEEDS_REBUILD]` | The entity IRI key is used, in `sortSpec` or by cursor paging, on an index with documents older than the entity IRI doc value |
-
-The markers are part of the API and change only with notice. Other errors have no marker.
-Fuseki returns every query error as HTTP 500 with a `text/plain` body that holds the
-message, marker first. A client that needs a 4xx status maps the markers itself.
-
-#### Cost
-
-Measured over 60,000 hits in an index of 100,000 entities:
-
-- Sorted on a field or on the entity IRI key: 1–5 ms per page after a cursor, at any
-  depth. The same page by `offset` at depth 24,000 or 59,990 took 11–35 ms.
-- Relevance order: about 10 ms per page after a cursor, at any depth, because each page
-  scores every hit. To read a whole result set, sort it, at least by the entity IRI key.
+| `[LUC_CURSOR_MALFORMED]` | `after` is not a cursor `luc:query` returned |
+| `[LUC_CURSOR_OTHER_SORT]` | `after` comes from a search with a different `sortSpec`; relevance order counts as a different sort |
+| `[LUC_ENTITY_SORT_NEEDS_REBUILD]` | The entity IRI key is used on an index built before the key existed; rebuild the index |
 
 ## luc:match
 
