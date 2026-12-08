@@ -29,6 +29,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 import org.apache.jena.assembler.Assembler;
+import org.apache.jena.datatypes.xsd.XSDDatatype;
 import org.apache.jena.query.*;
 import org.apache.jena.rdf.model.Model;
 import org.apache.jena.rdf.model.ModelFactory;
@@ -78,6 +79,7 @@ public class TestFacetSideways {
         + "field:basin     idx:fieldName \"basin\" ; idx:fieldType idx:KeywordField ; idx:facetable true .\n"
         + "field:subbasin  idx:fieldName \"subbasin\" ; idx:fieldType idx:KeywordField ; idx:facetable true .\n"
         + "field:idType    idx:fieldName \"idType\" ; idx:fieldType idx:KeywordField .\n"
+        + "field:published idx:fieldName \"published\" ; idx:fieldType idx:TemporalField ; idx:facetable true .\n"
         + "ex:RecShape\n"
         + "    sh:targetClass ex:Rec ;\n"
         + "    sh:property [ idx:field field:title ; sh:path ex:title ] ;\n"
@@ -87,6 +89,7 @@ public class TestFacetSideways {
         + "    sh:property [ idx:field field:year ; sh:path ex:year ] ;\n"
         + "    sh:property [ idx:field field:basin ; sh:path ex:basin ] ;\n"
         + "    sh:property [ idx:field field:subbasin ; sh:path ex:subbasin ] ;\n"
+        + "    sh:property [ idx:field field:published ; sh:path ex:published ] ;\n"
         + "    idx:facetHierarchy ( field:basin field:subbasin ) ;\n"
         + "    idx:nested [\n"
         + "        idx:joinPath ex:identifier ;\n"
@@ -141,6 +144,8 @@ public class TestFacetSideways {
         r.addProperty(m.createProperty(NS + "docType"), DOC_TYPES[(i / 2) % 3]);
         r.addProperty(m.createProperty(NS + "region"), REGIONS[(i / 5) % 2]);
         r.addLiteral(m.createProperty(NS + "year"), m.createTypedLiteral(1975 + (i * 7) % 30));
+        r.addLiteral(m.createProperty(NS + "published"),
+            m.createTypedLiteral(String.format("%d-06-15", 1975 + (i * 7) % 30), XSDDatatype.XSDdate));
         String basin = BASINS[i % 2];
         r.addProperty(m.createProperty(NS + "basin"), basin);
         r.addProperty(m.createProperty(NS + "subbasin"), basin + "-" + ((i / 3) % 3));
@@ -439,6 +444,21 @@ public class TestFacetSideways {
 
         assertEquals(field(facet("", fields("commodity"), filter), "commodity"), field(sw, "commodity"));
         assertEquals(field(facet("", fields("docType"), and(COMMODITY_IN, notCu)), "docType"), field(sw, "docType"));
+    }
+
+    @Test
+    public void fieldWithATemporalOperatorIsCountedUnderTheFullFilter() {
+        String publishedBetween = "{\"op\":\"between\",\"args\":[{\"property\":\"" + FIELD
+            + "published\"},\"1980-01-01\",\"1999-12-31\"]}";
+        String publishedDuring = "{\"op\":\"t_during\",\"args\":[{\"property\":\"" + FIELD
+            + "published\"},{\"interval\":[\"1985-01-01\",\"2004-12-31\"]}]}";
+        String ranges = "{\"field\":\"" + FIELD + "published\",\"ranges\":[null,\"1980-01-01\",\"1990-01-01\",\"2000-01-01\",null]}";
+        String filter = and(publishedBetween, publishedDuring, DOC_TYPE_EQ);
+        Map<String, Map<String, Long>> sw = sidewaysFacet("", fields(ranges, "docType"), filter);
+
+        assertEquals(field(facet("", fields(ranges), filter), "published"), field(sw, "published"));
+        assertEquals(field(facet("", fields("docType"), and(publishedBetween, publishedDuring)), "docType"),
+            field(sw, "docType"));
     }
 
     @Test
