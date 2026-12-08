@@ -436,6 +436,7 @@ The `property` entry is a field IRI or an `idx:fieldName` (see
 | `=` | Exact terms, with no analyzer, on `KEYWORD`, numeric and temporal fields; root-level entity-type pivots |
 | `text_query` | `TEXT` fields with an analyzer: typeahead, full-text search, edge-n-gram |
 | `like` | Wildcard patterns (`%`, `_`) on `KEYWORD` and `TEXT` fields |
+| `t_during`, `t_after` and the other `t_` operators | Time relations on `TEMPORAL` fields; see [Temporal operators](#temporal-operators) |
 
 ### `text_query` — analyzer-aware text matching
 
@@ -453,6 +454,86 @@ The `property` entry is a field IRI or an `idx:fieldName` (see
   [Choosing an Analyzer for a TEXT Field](03-configuration.md#choosing-an-analyzer-for-a-text-field).
 - An edge-n-gram field matches words in the middle of a value only when it declares
   `text:tokenized true`.
+
+### Temporal operators
+
+The fifteen CQL2 temporal operators work on a `TEMPORAL` field: `t_after`, `t_before`,
+`t_contains`, `t_disjoint`, `t_during`, `t_equals`, `t_finishedBy`, `t_finishes`,
+`t_intersects`, `t_meets`, `t_metBy`, `t_overlappedBy`, `t_overlaps`, `t_startedBy` and
+`t_starts`. The names are case-sensitive, as the CQL2-JSON schema writes them.
+
+```json
+{"op":"t_during","args":[{"property":"urn:jena:lucene:field#publishedOn"},{"interval":["2021-01-01","2021-12-31"]}]}
+```
+
+Each operand is the interval of time it covers, in UTC:
+
+| Operand | Interval |
+|---|---|
+| An `xsd:dateTime` or `xsd:dateTimeStamp` value, or `{"timestamp": "2021-06-30T12:00:00Z"}` | That instant. A value with no timezone is in UTC |
+| An `xsd:date` value | Its whole day, at its own offset: `"2021-06-30+10:00"` is `2021-06-29T14:00Z` to `2021-06-30T14:00Z` |
+| An `xsd:gYearMonth` or `xsd:gYear` value | Its whole month or year, in UTC |
+| `{"date": "2021-06-30"}` | Its whole day, in UTC |
+| `{"interval": [start, end]}` | From the start of `start` to the end of `end` |
+
+- An interval end is a date, a timestamp, `".."` or `{"property": …}`. `".."` is an open
+  end: before any time as a start, after any time as an end.
+- A date as the end of an interval runs to the end of that day. So
+  `["2021-01-01", "2021-12-31"]` is the whole year 2021.
+- A value of another type, such as `xsd:gMonthDay`, `xsd:time` or a string, covers no
+  interval and matches no operator.
+- A day ends when the next day starts. So the date `2021-07-01` meets the date
+  `2021-06-30`, and `t_after` does not hold between them.
+
+Each operator compares the ends of the two intervals, as OGC 21-065r2 and OWL-Time define
+it. `a` is the first operand, `b` the second, `s` the start and `e` the end:
+
+| Operator | True when | Operator | True when |
+|---|---|---|---|
+| `t_before` | `a.e < b.s` | `t_after` | `a.s > b.e` |
+| `t_meets` | `a.e = b.s` | `t_metBy` | `a.s = b.e` |
+| `t_overlaps` | `a.s < b.s`, `a.e > b.s`, `a.e < b.e` | `t_overlappedBy` | `a.s > b.s`, `a.s < b.e`, `a.e > b.e` |
+| `t_starts` | `a.s = b.s`, `a.e < b.e` | `t_startedBy` | `a.s = b.s`, `a.e > b.e` |
+| `t_during` | `a.s > b.s`, `a.e < b.e` | `t_contains` | `a.s < b.s`, `a.e > b.e` |
+| `t_finishes` | `a.s > b.s`, `a.e = b.e` | `t_finishedBy` | `a.s < b.s`, `a.e = b.e` |
+| `t_equals` | `a.s = b.s`, `a.e = b.e` | `t_disjoint` | `a.e < b.s` or `a.s > b.e` |
+| `t_intersects` | `a.s <= b.e` and `a.e >= b.s` | | |
+
+OGC 21-065r2 Table 6 links `T_STARTS` and `T_STARTEDBY` to each other's OWL-Time relation.
+The index follows Allen's definitions, which the specification's figure and test data also
+use.
+
+Operands:
+
+- Either operand can be the property. `t_contains` with the interval first works.
+- Two literals give a constant: the clause is true or false for every entity.
+- A property on both sides raises an error. A Lucene query cannot compare two values of
+  one document.
+- A plain `{"property": …}` operand takes its start and its end from the same value.
+- Each property end of an interval is bound separately. So
+  `{"interval": [{"property": p}, {"property": p}]}` pairs the start of any value with the
+  end of any value. On a single-valued field the two readings give the same result.
+
+Multi-valued fields and missing values:
+
+- An operator is true when one value satisfies it, as for every other positive filter.
+  This includes `t_disjoint`: an entity matches when one of its values is disjoint.
+- An entity with no value for the property matches no operator, `t_disjoint` included.
+  OGC 21-065r2 Requirement 14C makes a predicate on a missing value NULL.
+- `{"op":"not","args":[…]}` around an operator matches an entity with no value.
+
+A temporal clause on a field inside `idx:nested` matches the parent. A clause with one
+property operand joins the [same-child](#nested-same-child-filters) group, so an `and`
+of a temporal clause and a keyword clause on one scope must be true of one child. A clause
+whose interval takes its ends from properties binds each end separately.
+
+`=`, `<`, `between` and the other comparisons on a `TEMPORAL` field compare when each
+value starts. They accept `{"date": …}` and `{"timestamp": …}` as well as a plain string.
+See [Dates](10-suggested-configuration.md#dates).
+
+The operators read a span field that the index writes for each temporal value. An index
+built before the span field existed has no spans. Its configuration fingerprint no longer
+matches, so startup reports a mismatch. Rebuild the index.
 
 ### Nested same-child filters
 
@@ -495,6 +576,13 @@ query.
 | A range operator on a `KEYWORD` field | No order to compare against |
 | An operator other than `=` and `<>` on `entityIri` | Only `=` and `<>` are defined for `entityIri` |
 | A property that names no field, or a field that is not indexed | Nothing to filter on |
+| A `t_` operator on a field that is not `TEMPORAL` | The field has no intervals to compare |
+| A `t_` operator with a property on both sides | A query cannot compare two values of one document |
+| A filter that is not valid JSON, or not CQL2-JSON that the parser accepts | Nothing to apply |
+
+`luc:query` and `luc:facet` raise a refused filter as a `QueryParseException`. Fuseki
+answers it with **400 Bad Request**, as for a query that does not parse. Other failures of
+the index are still 500 errors.
 
 ## Sort Specs
 

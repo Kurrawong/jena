@@ -45,7 +45,7 @@ stored means set `idx:stored true`, `✗` means leave it unset, and `—` means 
 | Entity class | `rdf:type` → `Borehole` | `KeywordField` | ✗ | ✓ | — | ✗ |
 | Year or count | `2023`, `42` | `IntField` | ✗ | ✓ | ✓ | ✗ |
 | Measurement, grade or score | `12.4` | `DoubleField` | ✗ | ✓ | ✓ | ✗ |
-| Full date or timestamp | `2023-04-01`, `2023-04-01T09:00:00Z` | `TemporalField` | ✗ | ✓ | ✓ | ✗ |
+| Date, timestamp, month or year | `2023-04-01`, `2023-04-01T09:00:00Z`, `"2023"^^xsd:gYear` | `TemporalField` | ✗ | ✓ | ✓ | ✗ |
 | Geometry | `POINT(151.2 -33.9)` | `LatLonField` | ✗ | — | Raises | ✗ |
 | Repeated correlated record | an assay, an observation, a qualified identifier | Ordinary fields in an [`idx:nested`](#observations-sosa-style) block | ✗ | ✓ | ✓ | ✗ |
 
@@ -257,8 +257,9 @@ Leave `idx:indexed` at its default.
 
 ## Dates
 
-Use `TemporalField` for a full date or timestamp, typed `xsd:date` or `xsd:dateTime`. Use
-`IntField` for a year alone.
+Use `TemporalField` for a value typed `xsd:dateTime`, `xsd:dateTimeStamp`, `xsd:date`,
+`xsd:gYearMonth` or `xsd:gYear`. Use `IntField` for a year held as a number, such as
+`"2023"^^xsd:integer`.
 
 ```turtle
 field:publishedOn
@@ -269,8 +270,22 @@ field:publishedOn
 ```
 
 The index writes each value as epoch milliseconds in a companion field, so filters and
-sorts are numeric. A date without a time is the start of that day in UTC. Range facet
-boundaries are ISO strings.
+sorts are numeric. The number is the time when the value starts, in UTC:
+
+| Value | Starts |
+|---|---|
+| `xsd:dateTime`, `xsd:dateTimeStamp` | At that instant. A value with no timezone is in UTC |
+| `xsd:date` | At midnight at its own offset, or in UTC if it has no offset: `"2021-06-30+10:00"` starts at `2021-06-29T14:00:00Z` |
+| `xsd:gYearMonth`, `xsd:gYear` | At midnight UTC on its first day. An offset is ignored |
+| A string in date form | Read from its lexical form, as a date or a dateTime |
+
+So `=`, `<`, `between`, sort and range facets compare start times. A filter on the date
+`2021-06-30` does not match `"2021-06-30+10:00"^^xsd:date`, which starts ten hours
+earlier. Range facet boundaries are ISO strings.
+
+The index also writes the whole interval of each value for the
+[temporal operators](02-sparql-api.md#temporal-operators), such as `t_during` and
+`t_intersects`.
 
 A date that cannot be parsed is logged. The entity stays in the index, but range filters
 on that field do not match it, so results are smaller and no error is reported. Validate
@@ -279,7 +294,7 @@ dates before loading.
 Use `TemporalField` for dates that are sorted or filtered. A `KeywordField` sorts dates
 correctly only when they are zero-padded ISO strings, and it supports no range filters.
 
-*[TestDateLiteralRoundTrip](../jena-text/src/test/java/org/apache/jena/query/text/TestDateLiteralRoundTrip.java), [TestRangeFacetCounts](../jena-text/src/test/java/org/apache/jena/query/text/TestRangeFacetCounts.java)*
+*[TestDateLiteralRoundTrip](../jena-text/src/test/java/org/apache/jena/query/text/TestDateLiteralRoundTrip.java), [TestTemporalComparisonsByStart](../jena-text/src/test/java/org/apache/jena/query/text/TestTemporalComparisonsByStart.java), [TestTemporalSpan](../jena-text/src/test/java/org/apache/jena/query/text/TestTemporalSpan.java), [TestRangeFacetCounts](../jena-text/src/test/java/org/apache/jena/query/text/TestRangeFacetCounts.java)*
 
 ## Observations (SOSA-style)
 
