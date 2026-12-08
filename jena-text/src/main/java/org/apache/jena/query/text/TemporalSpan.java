@@ -91,7 +91,7 @@ public record TemporalSpan(long start, long end) {
 
     /**
      * From midnight UTC on {@code first} to midnight UTC on {@code next}. A year-month's
-     * or a year's own offset is ignored, as Prez's SPARQL ignores it.
+     * or a year's own offset is ignored.
      */
     private static TemporalSpan utcSpan(LocalDate first, LocalDate next) {
         return new TemporalSpan(

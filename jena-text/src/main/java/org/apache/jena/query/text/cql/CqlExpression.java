@@ -156,10 +156,9 @@ public sealed interface CqlExpression
         String toCanonical();
     }
 
-    /** One end of an interval operand. */
     /**
      * One end of an interval operand. A property end is bound on its own: an interval of
-     * two property ends pairs any start with any end, as Prez's SPARQL does.
+     * two property ends pairs any start with any end.
      */
     sealed interface IntervalEnd permits LiteralEnd, OpenEnd, TemporalProperty {
         String toCanonical();
@@ -203,7 +202,7 @@ public sealed interface CqlExpression
 
     /**
      * A {@code {"timestamp": …}} or {@code {"date": …}} literal. Its form, not its key,
-     * decides what it spans, as in Prez: a date is its whole day, a timestamp an instant.
+     * decides what it spans: a date is its whole day, a timestamp an instant.
      */
     record TemporalInstant(String lexical) implements TemporalOperand {
         @Override

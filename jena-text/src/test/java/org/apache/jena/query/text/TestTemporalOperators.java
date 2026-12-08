@@ -51,9 +51,8 @@ import org.junit.jupiter.params.provider.MethodSource;
  * CQL2's temporal operators on a TemporalField. Each operand is the interval it spans in
  * UTC, and each relation compares the ends of the two, strictly or for equality.
  * <p>
- * The fixture and the cases mirror Prez's ({@code api/tests/integration/jena-lucene-cql/
- * data/temporal.ttl} and {@code api/tests/temporal_cases.py}), whose SPARQL answers
- * pushdown must match.
+ * The fixture and the cases are reference cases from a client that answers the same
+ * filters in SPARQL. Pushdown must give the same answers.
  */
 public class TestTemporalOperators {
 
@@ -146,8 +145,8 @@ public class TestTemporalOperators {
         }
     }
 
-    /** Prez's {@code CQL_TEMPORAL_CASES}, in its order. */
-    static Stream<Arguments> prezCases() {
+    /** The reference cases, in their original order. */
+    static Stream<Arguments> referenceCases() {
         return Stream.of(
             Arguments.of("""
                 {"op": "t_after", "args": [{"property": "%stemporal"}, {"timestamp": "2021-06-30T11:00:00Z"}]}
@@ -201,8 +200,8 @@ public class TestTemporalOperators {
     }
 
     @ParameterizedTest
-    @MethodSource("prezCases")
-    public void matchesPrez(String filterTemplate, Set<String> expected) {
+    @MethodSource("referenceCases")
+    public void matchesTheReferenceAnswer(String filterTemplate, Set<String> expected) {
         assertEquals(expected, matching(filterTemplate.formatted(FP, FP, FP, FP)));
     }
 

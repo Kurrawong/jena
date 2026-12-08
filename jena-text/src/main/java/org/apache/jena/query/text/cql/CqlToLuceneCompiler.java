@@ -955,7 +955,7 @@ public class CqlToLuceneCompiler {
     /**
      * One value of a property operand. A plain property operand is one binding, so its
      * start and end come from the same value; each property end of an interval is a
-     * binding of its own, as Prez's SPARQL binds each to its own variable.
+     * binding of its own, as a SPARQL query binds each end to its own variable.
      */
     private static final class SpanBinding {
         final FieldDef field;
@@ -1167,7 +1167,7 @@ public class CqlToLuceneCompiler {
     }
 
     /**
-     * What a date or timestamp written in a filter spans. Its form decides, as in Prez: a
+     * What a date or timestamp written in a filter spans. Its form decides: a
      * date is its whole day, in UTC unless it carries an offset, and a timestamp an instant,
      * in UTC unless it carries an offset.
      */

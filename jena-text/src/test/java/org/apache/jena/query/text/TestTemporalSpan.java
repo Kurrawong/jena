@@ -32,8 +32,8 @@ import org.junit.jupiter.api.Test;
 
 /**
  * The interval a temporal literal spans, in UTC: an instant for a dateTime, the whole
- * period for a date, year-month or year. The values are those of Prez's temporal
- * fixture, whose SPARQL answers pushdown must match.
+ * period for a date, year-month or year. The values are those of the
+ * reference fixture in {@link TestTemporalOperators}.
  */
 public class TestTemporalSpan {
 
@@ -66,7 +66,7 @@ public class TestTemporalSpan {
             "a date's day starts at midnight at its own offset");
     }
 
-    /** In UTC, ignoring any offset, as Prez's SPARQL does. */
+    /** In UTC, ignoring any offset. */
     @Test
     public void aYearMonthSpansItsWholeMonth() {
         assertEquals(span("2021-06-01T00:00:00Z", "2021-07-01T00:00:00Z"),
@@ -79,7 +79,7 @@ public class TestTemporalSpan {
             "an offset is ignored");
     }
 
-    /** In UTC, ignoring any offset, as Prez's SPARQL does. */
+    /** In UTC, ignoring any offset. */
     @Test
     public void aYearSpansItsWholeYear() {
         assertEquals(span("2021-01-01T00:00:00Z", "2022-01-01T00:00:00Z"),

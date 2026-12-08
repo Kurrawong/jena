@@ -45,7 +45,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * What a temporal operator means where Prez's fixture does not reach: a field with more
+ * What a temporal operator means where the reference cases do not reach: a field with more
  * than one value, an entity with none, and the filters that cannot be run.
  */
 public class TestTemporalOperatorSemantics {
@@ -114,7 +114,7 @@ public class TestTemporalOperatorSemantics {
             """.formatted(WHEN)));
     }
 
-    /** As Prez's SPARQL binds each end to its own variable: any start with any end. */
+    /** As a SPARQL query binds each end to its own variable: any start with any end. */
     @Test
     public void eachPropertyEndOfAnIntervalIsBoundOnItsOwn() {
         assertEquals(Set.of("new-years-eve-and-day"), matching("""
