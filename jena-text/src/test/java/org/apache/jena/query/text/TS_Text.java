@@ -91,6 +91,7 @@ import org.apache.jena.query.text.changes.TestDatasetMonitor;
     , TestShaclTextDocProducer.class
     , TestShaclNoPFDuringIndexing.class
     , TestShaclAssembler.class
+    , TestRootAndNestedField.class
     , TestShaclEntityPerDocument.class
     , TestPerFieldQueryAnalyzer.class
     , TestShaclPathSupport.class
