@@ -66,11 +66,11 @@ public class TestDateLiteralRoundTrip {
         FieldDef labelField = new FieldDef("label", FieldType.TEXT, null,
             true, true, false, false, false, true);
         FieldDef dateField = new FieldDef("eventDate", FieldType.TEMPORAL, null, null,
-            true, true, false, true, false, false, true);
+            true, true, false, true, false, false);
         FieldDef tsField = new FieldDef("eventTimestamp", FieldType.TEMPORAL, null, null,
-            true, true, false, true, false, false, true);
+            true, true, false, true, false, false);
         FieldDef noteField = new FieldDef("note", FieldType.TEXT, null, null,
-            true, true, false, false, false, false, true);
+            true, true, false, false, false, false);
 
         List<FieldOccurrence> rootOccurrences = Arrays.asList(
             occurrence(labelField, PathFactory.pathLink(LABEL_PRED), Collections.singleton(LABEL_PRED)),
@@ -150,11 +150,12 @@ public class TestDateLiteralRoundTrip {
     }
 
     @Test
-    public void testLanguageTaggedLiteralRoundTripsFromStoredMetadata() {
+    public void testLanguageTaggedLiteralComesBackWithoutItsTag() {
+        // The index keeps no language tag: the value comes back as the plain string it holds.
         List<TextHit> results = textIndex.queryWithCql(List.of(FP + "note"), "English", null, null, null, null, 10, null);
 
         assertEquals(1, results.size());
-        assertEquals(NodeFactory.createLiteralLang("English note", "en"), results.get(0).getLiteral());
+        assertEquals(NodeFactory.createLiteralString("English note"), results.get(0).getLiteral());
     }
 
     @Test
