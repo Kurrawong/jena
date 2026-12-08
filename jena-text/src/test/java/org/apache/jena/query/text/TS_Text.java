@@ -86,11 +86,12 @@ import org.apache.jena.query.text.changes.TestDatasetMonitor;
     , TestShaclIndexStamp.class
     , TestLucConfig.class
     , TestLucStats.class
-    , TestDemoReferenceIndex.class
+    , TestReferenceIndex.class
     , TestShaclDocumentBuilding.class
     , TestShaclTextDocProducer.class
     , TestShaclNoPFDuringIndexing.class
     , TestShaclAssembler.class
+    , TestRootAndNestedField.class
     , TestShaclEntityPerDocument.class
     , TestPerFieldQueryAnalyzer.class
     , TestShaclPathSupport.class
@@ -145,6 +146,7 @@ import org.apache.jena.query.text.changes.TestDatasetMonitor;
     , TestLucQueryHitPath.class
     , TestLucMatchLargeWindow.class
     , TestFieldValueStorage.class
+    , TestFieldStorageDefaults.class
     , TestLucFields.class
     , TestEntityDocValue.class
     // luc:query ties by entity IRI, and cursor paging with the ?cursor subject element
@@ -190,11 +192,7 @@ import org.apache.jena.query.text.changes.TestDatasetMonitor;
     // Classic Lucene query syntax reaching the queryString argument
     , TestLuceneQuerySyntax.class
 
-    // Demo data validation
-    , TestDemoDataParsing.class
-    , TestDemoDeployConfig.class
-    , TestDemoMiningScenarios.class
-    , TestDemoExamples.class
+    , TestMultiEntityTypeScenarios.class
 })
 
 public class TS_Text

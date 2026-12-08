@@ -2,6 +2,12 @@
 
 Date: 2026-04-09
 
+**Status, 2026-12-02: the literal metadata part is withdrawn.** `idx:storeLiteralMetadata`
+is no longer read, and the index keeps no datatype or language tag; returned values are
+typed from their field and the original literal is read from the graph. The temporal field
+type and its epoch companion field, described below, remain. See
+[03-configuration.md](03-configuration.md#where-values-are-kept).
+
 ## Context
 
 The current SHACL Lucene indexing path does not preserve general RDF literal metadata for indexed values.

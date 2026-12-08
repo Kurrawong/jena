@@ -64,7 +64,7 @@ public class TestSharedFieldOccurrences {
     @Test
     public void testSharedCanonicalFieldFansInAcrossProfiles() {
         FieldDef hasParent = new FieldDef("hasParent", FieldType.KEYWORD, null, null,
-            true, true, false, false, true, false, false,
+            true, true, false, false, true, false,
             NodeFactory.createURI(FIELD_NS + "hasParent"));
 
         IndexProfile surveyProfile = new IndexProfile(
@@ -114,7 +114,7 @@ public class TestSharedFieldOccurrences {
     @Test
     public void testClassConstraintFiltersReachedNodes() {
         FieldDef hasParent = new FieldDef("hasParent", FieldType.KEYWORD, null, null,
-            true, true, false, false, true, false, false,
+            true, true, false, false, true, false,
             NodeFactory.createURI(FIELD_NS + "hasParent"));
 
         IndexProfile surveyProfile = new IndexProfile(
@@ -157,7 +157,7 @@ public class TestSharedFieldOccurrences {
     @Test
     public void testNodeKindAndDatatypeConstraintsFilterValues() {
         FieldDef valueField = new FieldDef("value", FieldType.KEYWORD, null, null,
-            true, true, false, false, true, false, false,
+            true, true, false, false, true, false,
             NodeFactory.createURI(FIELD_NS + "value"));
 
         IndexProfile sampleProfile = new IndexProfile(
@@ -204,7 +204,7 @@ public class TestSharedFieldOccurrences {
     @Test
     public void testClassConstraintTypeChangesReindexParent() {
         FieldDef hasParent = new FieldDef("hasParent", FieldType.KEYWORD, null, null,
-            true, true, false, false, true, false, false,
+            true, true, false, false, true, false,
             NodeFactory.createURI(FIELD_NS + "hasParent"));
 
         IndexProfile surveyProfile = new IndexProfile(

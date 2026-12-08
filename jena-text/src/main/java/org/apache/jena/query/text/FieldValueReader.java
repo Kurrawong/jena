@@ -50,9 +50,8 @@ import org.apache.lucene.index.StoredFields;
  * normalized key, and that key is what is read: the index needs rebuilding after such a
  * configuration change, as {@link ShaclIndexStamp} warns.
  * <p>
- * Both sources give the same term for the same value: a doc value goes through
- * {@link LiteralFieldSupport#reconstructNode} with no datatype or language, which is what
- * the stored path passes for such a field. A multi-valued doc value returns each distinct
+ * Both sources give the same term for the same value: each goes through
+ * {@link LiteralFieldSupport#reconstructNode}, which types the value from the field. A multi-valued doc value returns each distinct
  * value once, in byte order; stored fields return values in indexing order.
  * <p>
  * Call {@link #startLeaf} for each segment, then read documents of that segment in
@@ -60,20 +59,16 @@ import org.apache.lucene.index.StoredFields;
  */
 final class FieldValueReader {
 
-    /** The values of one field on one document, with the datatype and language twins where stored. */
+    /** The values of one field on one document. */
     static final class Values {
-        static final Values NONE = new Values(null, new String[0], null, null);
+        static final Values NONE = new Values(null, new String[0]);
 
         private final ShaclIndexMapping.FieldDef field;
         private final String[] lexicals;
-        private final String[] datatypes;
-        private final String[] langs;
 
-        Values(ShaclIndexMapping.FieldDef field, String[] lexicals, String[] datatypes, String[] langs) {
+        Values(ShaclIndexMapping.FieldDef field, String[] lexicals) {
             this.field = field;
             this.lexicals = lexicals;
-            this.datatypes = datatypes;
-            this.langs = langs;
         }
 
         int size() {
@@ -91,7 +86,7 @@ final class FieldValueReader {
 
         /** The term for value {@code i}, or null if the field type has no term (LATLON). */
         Node node(int i) {
-            return LiteralFieldSupport.reconstructNode(field, lexicals[i], aligned(datatypes, i), aligned(langs, i));
+            return LiteralFieldSupport.reconstructNode(field, lexicals[i]);
         }
 
         /** Every value as a term, skipping values with no term. */
@@ -108,10 +103,6 @@ final class FieldValueReader {
                 }
             }
             return nodes;
-        }
-
-        private static String aligned(String[] values, int i) {
-            return values == null || i >= values.length ? null : values[i];
         }
     }
 
@@ -175,8 +166,7 @@ final class FieldValueReader {
 
     /**
      * The stored fields to decode so that {@link #values} can answer for {@code fields} in
-     * the current segment: each returnable field not read from a doc value, with its
-     * datatype and language twins where the field keeps them.
+     * the current segment: each returnable field not read from a doc value.
      */
     Set<String> storedNames(Collection<ShaclIndexMapping.FieldDef> fields) throws IOException {
         Set<String> names = new HashSet<>();
@@ -184,12 +174,7 @@ final class FieldValueReader {
             if (field == null || !field.isStored() || !source(field).stored) {
                 continue;
             }
-            String name = field.getFieldName();
-            names.add(name);
-            if (field.preservesLiteralMetadata()) {
-                names.add(LiteralFieldSupport.datatypeField(name));
-                names.add(LiteralFieldSupport.langField(name));
-            }
+            names.add(field.getFieldName());
         }
         return names;
     }
@@ -231,9 +216,7 @@ final class FieldValueReader {
             if (lexicals == null || lexicals.length == 0) {
                 return Values.NONE;
             }
-            return new Values(field, lexicals,
-                stored.getValues(LiteralFieldSupport.datatypeField(name)),
-                stored.getValues(LiteralFieldSupport.langField(name)));
+            return new Values(field, lexicals);
         }
         // Forward-only: a second request for the same document reuses the first answer.
         if (source.lastDoc == segmentDocId) {
@@ -242,14 +225,14 @@ final class FieldValueReader {
         Values values = Values.NONE;
         if (source.sorted != null && source.sorted.advanceExact(segmentDocId)) {
             String value = source.sorted.lookupOrd(source.sorted.ordValue()).utf8ToString();
-            values = new Values(field, new String[] {value}, null, null);
+            values = new Values(field, new String[] {value});
         } else if (source.sortedSet != null && source.sortedSet.advanceExact(segmentDocId)) {
             int count = source.sortedSet.docValueCount();
             String[] lexicals = new String[count];
             for (int i = 0; i < count; i++) {
                 lexicals[i] = source.sortedSet.lookupOrd(source.sortedSet.nextOrd()).utf8ToString();
             }
-            values = new Values(field, lexicals, null, null);
+            values = new Values(field, lexicals);
         }
         if (observer != null) {
             observer.docValuesRead(leaf.docBase + segmentDocId, field.getFieldName());

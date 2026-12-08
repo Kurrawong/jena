@@ -88,23 +88,23 @@ public class TestNestedHierarchicalFacets {
         Node valueTextIRI = NodeFactory.createURI(FIELD_NS + "identifierValueText");
 
         FieldDef titleField = new FieldDef("title", FieldType.TEXT, null, null,
-            true, true, false, false, false, true, false, titleIRI);
+            true, true, false, false, false, true, titleIRI);
 
         FieldDef stateField = new FieldDef("state", FieldType.KEYWORD, null, null,
-            true, true, true, false, false, false, false, stateIRI);
+            true, true, true, false, false, false, stateIRI);
 
         FieldDef commodityField = new FieldDef("commodity", FieldType.KEYWORD, null, null,
-            true, true, true, false, true, false, false, commodityIRI);
+            true, true, true, false, true, false, commodityIRI);
 
         FieldDef typeField = new FieldDef("identifierType", FieldType.KEYWORD, null, null,
-            true, true, true, false, true, false, false, typeIRI);
+            true, true, true, false, true, false, typeIRI);
 
         FieldDef valueExactField = new FieldDef("identifierValueExact", FieldType.KEYWORD, null, null,
-            true, true, true, false, true, false, false, valueExactIRI);
+            true, true, true, false, true, false, valueExactIRI);
 
         FieldDef valueTextField = new FieldDef("identifierValueText", FieldType.TEXT,
             new EdgeNGramAnalyzer(1, 20), new LowerCaseKeywordAnalyzer(),
-            true, true, false, false, true, false, false, valueTextIRI);
+            true, true, false, false, true, false, valueTextIRI);
 
         HierarchyDef stateCommodityHierarchy = new HierarchyDef(STATE_COMMODITY_DIM,
             Arrays.asList(stateField, commodityField));
