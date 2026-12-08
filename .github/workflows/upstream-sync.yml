@@ -14,8 +14,10 @@ name: Upstream Sync
 
 on:
   schedule:
-    ## 07:00 UTC on the first Monday-ish of each month.
-    - cron: '0 7 1-7 * 1'
+    ## 07:00 UTC every Monday. Cron runs a job when day-of-month OR
+    ## day-of-week matches, so the old '0 7 1-7 * 1' ran on days 1-7 of
+    ## every month and on every Monday.
+    - cron: '0 7 * * 1'
   workflow_dispatch:
     inputs:
       upstream_ref:
@@ -44,6 +46,16 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      ## `gh issue create --label` and `gh pr create --label` fail when the
+      ## label does not exist. --force makes this a no-op when it does.
+      - name: Ensure the upstream-sync label exists
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh label create upstream-sync --force \
+            --color 0E8A16 \
+            --description "Merge of apache/jena main into the fork"
 
       - name: Add upstream remote and fetch
         env:

@@ -28,6 +28,12 @@ updates:
     open-pull-requests-limit: 10
     cooldown:
       default-days: 7
+    ## Dependabot scans every workflow, upstream's too. These actions appear
+    ## only in upstream's ui.yml, so a bump here conflicts with upstream's
+    ## own bump at the next sync (cypress 7.4.9 vs 7.4.10, December 2026).
+    ignore:
+      - dependency-name: "cypress-io/github-action"
+      - dependency-name: "actions/setup-node"
 
   ## Our Fuseki images (build-files/docker/Dockerfile, targets `runtime` and
   ## `loader`), which are the ones scan-published.yml runs trivy against.
