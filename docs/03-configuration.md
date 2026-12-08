@@ -264,7 +264,7 @@ These properties go on the field, never on an occurrence.
 | Property | Default | Effect |
 |---|---|---|
 | `idx:fieldName` | required | Lucene field name |
-| `idx:fieldType` | `idx:TextField` | `idx:TextField`, `idx:KeywordField`, `idx:IntField`, `idx:LongField`, `idx:DoubleField`, `idx:TemporalField` or `idx:LatLonField`. `idx:DateField` and `idx:DateTimeField` are deprecated aliases for `idx:TemporalField` |
+| `idx:fieldType` | `idx:TextField` | `idx:TextField`, `idx:KeywordField`, `idx:IntField`, `idx:LongField`, `idx:DoubleField`, `idx:TemporalField`, `idx:LatLonField` or `idx:PeriodField` (see [Periods](#periods)). `idx:DateField` and `idx:DateTimeField` are deprecated aliases for `idx:TemporalField` |
 | `idx:stored` | `false` | `luc:match`, `luc:nestedMatch` and `luc:fields` can return the value. See [Where values are kept](#where-values-are-kept) |
 | `idx:indexed` | `true` | Writes searchable terms or points, so filters on the field work |
 | `idx:facetable` | `false` | Writes facet doc values, so `luc:facet` can count the field |
@@ -362,6 +362,7 @@ An occurrence connects a field to a path. It carries the path and any value cons
 | `sh:path` | yes¹ | Predicate, sequence, inverse or alternative path from the entity, or from the child node inside `idx:nested`. See [Paths](#paths) |
 | `idx:self` | yes¹ | `true` feeds the field from the focus node itself. See [Indexing the focus node](#indexing-the-focus-node) |
 | `sh:class`, `sh:datatype`, `sh:nodeKind`, … | no | Index only the values that satisfy them. See [Value constraints](#value-constraints) |
+| `idx:periodStart`, `idx:periodEnd` | on a `PeriodField`, both | Paths from the node the occurrence reaches to the start and to the end of the period. See [Periods](#periods) |
 
 ¹ Exactly one of `sh:path` and `idx:self`. Neither, or both, is an error.
 
@@ -386,7 +387,8 @@ sh:property [ idx:field field:entityIri ; idx:self true ] ;
 - Value constraints apply to the focus node. `sh:nodeKind sh:IRI` on a self occurrence
   indexes the child only when the child is an IRI.
 - A self-bound field must be `idx:KeywordField` or `idx:TextField`. The other types are an
-  error when the configuration loads.
+  error when the configuration loads. The exception is `idx:PeriodField`, which reads its
+  start and end from the focus node. See [Periods](#periods).
 - A blank-node focus node gives no value, because blank-node labels change between loads.
   The field is absent from that document.
 - `idx:self false` is an error. Omit `idx:self` and give the occurrence a `sh:path`.
@@ -482,6 +484,75 @@ The change listener follows steps. A change to a triple on any path that the ste
 reads, or to an `rdf:type` that a `sh:class` in it checks, rebuilds the entities whose step
 reaches the changed node. If an identifier's `schema:propertyID` changes from
 `ex:CollarId` to another value, its value is removed from `field:collarId`.
+
+### Periods
+
+An `idx:PeriodField` holds periods. A period is a start and an end read from one node, such
+as an OWL-Time interval or a resource with `schema:startDate` and `schema:endDate`. The
+[temporal operators](02-sparql-api.md#temporal-operators) query it as one interval, from
+the start of its start value to the end of its end value.
+
+Two `TemporalField`s cannot do this. An entity with two periods has two starts and two
+ends, and the index has no record of which start goes with which end. A lease held
+2010–2012 and again 2018–2020 would then match "during 2011–2019" on the 2018 start and
+the 2012 end. A `PeriodField` indexes each period as one point, with the same span field
+that a `TemporalField` writes for each value.
+
+```turtle
+field:validity
+    idx:fieldName "validity" ;
+    idx:fieldType idx:PeriodField ;
+    idx:multiValued true .
+
+ex:LeaseShape
+    sh:targetClass ex:Lease ;
+    sh:property [
+        idx:field field:validity ;
+        sh:path ex:validity ;                                # reaches the period node
+        idx:periodStart ( time:hasBeginning time:inXSDDate ) ;
+        idx:periodEnd   ( time:hasEnd time:inXSDDate ) ;
+    ] .
+```
+
+`sh:path` or `idx:self` reaches the period node. `idx:periodStart` and `idx:periodEnd`
+are paths from that node, in any of the [path forms](#paths). Both go on the occurrence,
+so one field can read OWL-Time in one shape and `schema:startDate` in another. When the
+start and the end are on the entity itself, bind the entity with `idx:self`:
+
+```turtle
+sh:property [
+    idx:field field:active ;
+    idx:self true ;
+    idx:periodStart schema:startDate ;
+    idx:periodEnd   schema:endDate ;
+] .
+```
+
+How a period node is read:
+
+- The start and the end are temporal values with the intervals of a `TemporalField`
+  value. A period from the date 2020-01-01 to the date 2020-12-31 runs to
+  2021-01-01T00:00Z, the end of its last day.
+- A missing bound is open. A period with a start and no end is still running. A period with
+  an end and no start has always held. An open end is equal to an open end of a query
+  interval. A node with neither bound gives no period.
+- A period with two starts or two ends, a bound that is not a date or a time, or an end
+  before its start is skipped and logged. The entity is still indexed, with its other
+  periods.
+- Value constraints filter the period node. To index only closed periods, where a missing
+  end means "not recorded", add
+  `sh:node [ sh:property [ sh:path time:hasEnd ; sh:minCount 1 ] ]` to the occurrence.
+- The change listener follows the start and end paths. A change to the date two hops below
+  the entity, or removal of the link to the end, rebuilds the entity.
+
+A `PeriodField` is for the temporal operators only. `idx:stored`, `idx:facetable`,
+`idx:sortable` and `idx:defaultSearch` set to `true` are errors when the configuration
+loads, as is use as a hierarchy level. `idx:periodStart` and `idx:periodEnd` are errors on
+another field type, on the field itself and on a step. `=`, `<` and `between` on a
+`PeriodField` raise an error, because a period has two ends to compare. Use `t_equals`,
+`t_during` or another temporal operator.
+
+*[TestPeriodField](../jena-text/src/test/java/org/apache/jena/query/text/TestPeriodField.java), [TestPeriodFieldConfig](../jena-text/src/test/java/org/apache/jena/query/text/assembler/TestPeriodFieldConfig.java), [TestPeriodFieldOracle](../jena-text/src/test/java/org/apache/jena/query/text/TestPeriodFieldOracle.java)*
 
 ## Choosing an Analyzer for a TEXT Field
 
@@ -1099,6 +1170,7 @@ Properties the assembler reads:
 |---|---|---|
 | `idx:field` | occurrence, `idx:column` | [Occurrence properties](#occurrence-properties) |
 | `idx:self` | occurrence | [Indexing the focus node](#indexing-the-focus-node) |
+| `idx:periodStart` `idx:periodEnd` | `PeriodField` occurrence | [Periods](#periods) |
 | `idx:fieldName` `idx:fieldType` | field | [Field Properties](#field-properties) |
 | `idx:stored` `idx:indexed` `idx:facetable` `idx:sortable` `idx:multiValued` `idx:defaultSearch` | field | [Field Properties](#field-properties) |
 | `idx:analyzer` `idx:queryAnalyzer` `idx:normalizer` | field | [Field Properties](#field-properties) |
@@ -1116,7 +1188,7 @@ Resources used as values:
 
 | Term | Used as |
 |---|---|
-| `idx:TextField` `idx:KeywordField` `idx:IntField` `idx:LongField` `idx:DoubleField` `idx:TemporalField` `idx:LatLonField` | `idx:fieldType` value |
+| `idx:TextField` `idx:KeywordField` `idx:IntField` `idx:LongField` `idx:DoubleField` `idx:TemporalField` `idx:LatLonField` `idx:PeriodField` | `idx:fieldType` value |
 | `idx:DateField` `idx:DateTimeField` | deprecated aliases for `idx:TemporalField` |
 | `idx:CsvFile` `idx:TsvFile` | `idx:format` value |
 

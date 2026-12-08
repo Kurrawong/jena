@@ -457,7 +457,8 @@ The `property` entry is a field IRI or an `idx:fieldName` (see
 
 ### Temporal operators
 
-The fifteen CQL2 temporal operators work on a `TEMPORAL` field: `t_after`, `t_before`,
+The fifteen CQL2 temporal operators work on a `TEMPORAL` field and on a
+[`PeriodField`](03-configuration.md#periods): `t_after`, `t_before`,
 `t_contains`, `t_disjoint`, `t_during`, `t_equals`, `t_finishedBy`, `t_finishes`,
 `t_intersects`, `t_meets`, `t_metBy`, `t_overlappedBy`, `t_overlaps`, `t_startedBy` and
 `t_starts`. The names are case-sensitive, as the CQL2-JSON schema writes them.
@@ -473,6 +474,7 @@ Each operand is the interval of time it covers, in UTC:
 | An `xsd:dateTime` or `xsd:dateTimeStamp` value, or `{"timestamp": "2021-06-30T12:00:00Z"}` | That instant. A value with no timezone is in UTC |
 | An `xsd:date` value | Its whole day, at its own offset: `"2021-06-30+10:00"` is `2021-06-29T14:00Z` to `2021-06-30T14:00Z` |
 | An `xsd:gYearMonth` or `xsd:gYear` value | Its whole month or year, in UTC |
+| A `PeriodField` value | From the start of its start to the end of its end. A missing bound is open |
 | `{"date": "2021-06-30"}` | Its whole day, in UTC |
 | `{"interval": [start, end]}` | From the start of `start` to the end of `end` |
 
@@ -576,7 +578,8 @@ query.
 | A range operator on a `KEYWORD` field | No order to compare against |
 | An operator other than `=` and `<>` on `entityIri` | Only `=` and `<>` are defined for `entityIri` |
 | A property that names no field, or a field that is not indexed | Nothing to filter on |
-| A `t_` operator on a field that is not `TEMPORAL` | The field has no intervals to compare |
+| A `t_` operator on a field that is not `TEMPORAL` or `PERIOD` | The field has no intervals to compare |
+| `=`, `<`, `between` or another comparison on a `PeriodField` | A period has two ends. A `t_` operator says which to compare |
 | A `t_` operator with a property on both sides | A query cannot compare two values of one document |
 | A filter that is not valid JSON, or not CQL2-JSON that the parser accepts | Nothing to apply |
 

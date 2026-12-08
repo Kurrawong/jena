@@ -45,6 +45,7 @@ stored means set `idx:stored true`, `✗` means leave it unset, and `—` means 
 | Entity class | `rdf:type` → `Borehole` | `KeywordField` | ✗ | ✓ | — | ✗ |
 | Year or count | `2023`, `42` | `IntField` | ✗ | ✓ | ✓ | ✗ |
 | Measurement, grade or score | `12.4` | `DoubleField` | ✗ | ✓ | ✓ | ✗ |
+| Period: a start and an end together | a validity, a tenure, `schema:startDate` and `schema:endDate` | [`PeriodField`](03-configuration.md#periods) | — | — | — | ✗ |
 | Date, timestamp, month or year | `2023-04-01`, `2023-04-01T09:00:00Z`, `"2023"^^xsd:gYear` | `TemporalField` | ✗ | ✓ | ✓ | ✗ |
 | Geometry | `POINT(151.2 -33.9)` | `LatLonField` | ✗ | — | Raises | ✗ |
 | Repeated correlated record | an assay, an observation, a qualified identifier | Ordinary fields in an [`idx:nested`](#observations-sosa-style) block | ✗ | ✓ | ✓ | ✗ |
