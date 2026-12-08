@@ -888,6 +888,7 @@ public class ShaclIndexMapping {
         this.profiles = Collections.unmodifiableList(new ArrayList<>(profiles));
         validateProfilesHaveOccurrences();
         validateFieldNameUniqueness();
+        validateFieldScopeUniqueness();
         validateHierarchyScopeConsistency();
         validateDocIdFieldUniformity();
 
@@ -1213,6 +1214,41 @@ public class ShaclIndexMapping {
                         + ". Both write to one Lucene field, and a lookup by name returns whichever "
                         + "shape parsed first, so one definition would be silently ignored. Give them "
                         + "distinct idx:fieldName values, or bind the one field in both shapes.");
+                }
+            }
+        }
+    }
+
+    /**
+     * A field is a root field or a nested field in the whole index, never both.
+     * <p>
+     * The read path takes a field's scope from the field alone
+     * ({@link #findNestedDefForFieldName}): a field that any {@code idx:nested} block
+     * declares is searched on child documents. A root occurrence of the same field, in this
+     * shape or another, is then never matched by a filter, facet or sort on it.
+     */
+    private void validateFieldScopeUniqueness() {
+        Map<String, Node> rootIn = new HashMap<>();
+        for (IndexProfile profile : profiles) {
+            for (FieldOccurrence occurrence : profile.getRootOccurrences()) {
+                rootIn.putIfAbsent(occurrence.getField().getFieldName(), profile.getShapeNode());
+            }
+        }
+        for (IndexProfile profile : profiles) {
+            for (NestedDef nestedDef : profile.getNestedDefs()) {
+                for (FieldDef field : nestedDef.getFields()) {
+                    Node rootShape = rootIn.get(field.getFieldName());
+                    if (rootShape == null) {
+                        continue;
+                    }
+                    Node iri = field.getFieldIRI();
+                    throw new TextIndexException(
+                        "Field " + (iri != null ? iri.getURI() : field.getFieldName())
+                        + " is used both at root and inside idx:nested: at root in " + rootShape
+                        + ", nested in " + profile.getShapeNode() + " (idx:nested '"
+                        + nestedDef.getNestedName() + "'). A filter on a nested field searches "
+                        + "child documents only, so the root values would never match. Use one "
+                        + "field IRI for the root values and another for the nested values.");
                 }
             }
         }
