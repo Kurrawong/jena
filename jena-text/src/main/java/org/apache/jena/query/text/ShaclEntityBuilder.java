@@ -149,8 +149,7 @@ final class ShaclEntityBuilder {
         if (!occurrence.accepts(graph, endpoint)) {
             return;
         }
-        Object value = nodeToValue(endpoint, occurrence.getField().getFieldType(),
-            occurrence.getField().preservesLiteralMetadata());
+        Object value = nodeToValue(endpoint, occurrence.getField().getFieldType());
         if (value != null) {
             values.add(value);
         }
@@ -182,12 +181,9 @@ final class ShaclEntityBuilder {
     }
 
     static Object nodeToValue(Node obj, FieldType fieldType) {
-        return nodeToValue(obj, fieldType, false);
-    }
-
-    static Object nodeToValue(Node obj, FieldType fieldType, boolean preserveLiteralMetadata) {
         if (obj.isLiteral()) {
-            if (preserveLiteralMetadata || fieldType == FieldType.TEMPORAL) {
+            // A temporal value keeps its literal: the epoch is computed from its datatype.
+            if (fieldType == FieldType.TEMPORAL) {
                 return obj;
             }
             return switch (fieldType) {

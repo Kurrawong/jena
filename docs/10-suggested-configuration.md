@@ -6,7 +6,10 @@ This page gives a field configuration for each kind of data. The terms are defin
 ## Principles
 
 - The graph holds the values, and the index finds entities. Set `idx:stored true` only on
-  fields that `luc:match` or `luc:nestedMatch` must return.
+  fields that `luc:match`, `luc:nestedMatch` or `luc:fields` must return. A returned value
+  is the index's form of it, typed from the field; the original literal is in the graph.
+- Use `luc:fields` to return many values at once without reading the graph, such as the
+  identifiers of every feature in a map box. Read other values from the graph by IRI.
 - A change to a relevant triple rebuilds the entity's document, so stored values follow
   the graph.
 - Each flag controls one structure:
@@ -27,8 +30,8 @@ This page gives a field configuration for each kind of data. The terms are defin
 
 ## Matrix
 
-`idx:indexed` and `idx:stored` default to `true`. In the table, `✗` means set the flag to
-`false`. `—` means leave it unset.
+`idx:indexed` defaults to `true` and `idx:stored` to `false`. In the table, `✓` under
+stored means set `idx:stored true`, `✗` means leave it unset, and `—` means it does not apply.
 
 | Data kind | Example | `idx:fieldType` | stored | facetable | sortable | Classic `text:query` mode |
 |---|---|---|---|---|---|---|
@@ -47,7 +50,7 @@ This page gives a field configuration for each kind of data. The terms are defin
 | Repeated correlated record | an assay, an observation, a qualified identifier | Ordinary fields in an [`idx:nested`](#observations-sosa-style) block | ✗ | ✓ | ✓ | ✗ |
 
 Filters, facets and sorts read points and doc values. `idx:stored` affects only what
-`luc:match` and `luc:nestedMatch` return.
+`luc:match`, `luc:nestedMatch` and `luc:fields` return.
 
 Store searchable text fields. `luc:match` returns the field that matched. For a
 `TextField`, it returns the value only if the field is stored. When an entity has several labels or descriptions,
@@ -121,7 +124,6 @@ field:authorNameText
 field:authorName
     idx:fieldName "authorName" ;
     idx:fieldType idx:KeywordField ;
-    idx:stored false ;
     idx:facetable true ;
     idx:sortable true ;
     idx:normalizer [ a text:LowerCaseKeywordAnalyzer ] .
@@ -145,13 +147,11 @@ match `"Jones"`, `"Jonathan"` and `"Jonsson"` equally.
 field:identifier
     idx:fieldName "identifier" ;
     idx:fieldType idx:KeywordField ;
-    idx:stored false ;
     idx:facetable true .
 
 field:identifierPrefix
     idx:fieldName "identifierPrefix" ;
     idx:fieldType idx:TextField ;
-    idx:stored false ;
     idx:analyzer [ a text:EdgeNGramAnalyzer ] .   # n-grams of the whole value
 ```
 
@@ -173,9 +173,9 @@ field:description
     idx:defaultSearch true .
 ```
 
-Store descriptions so that a result can show which description matched. Set
-`idx:stored false` only when the stored text is a large part of the index and the
-application can read the text from the graph by IRI.
+Store descriptions so that a result can show which description matched. Leave
+`idx:stored` unset when the stored text is a large part of the index and the application
+can read the text from the graph by IRI.
 
 *[TestTextMatchPF](../jena-text/src/test/java/org/apache/jena/query/text/TestTextMatchPF.java), [TestShaclLucQueryRawValueOnMultiValuedField](../jena-text/src/test/java/org/apache/jena/query/text/TestShaclLucQueryRawValueOnMultiValuedField.java)*
 
@@ -188,7 +188,6 @@ predicate repeats:
 field:status
     idx:fieldName "status" ;
     idx:fieldType idx:KeywordField ;
-    idx:stored false ;
     idx:facetable true .
 ```
 
@@ -199,13 +198,11 @@ from parent to child, so a facet can go from a country to its states:
 field:country
     idx:fieldName "country" ;
     idx:fieldType idx:KeywordField ;
-    idx:stored false ;
     idx:facetable true .
 
 field:state
     idx:fieldName "state" ;
     idx:fieldType idx:KeywordField ;
-    idx:stored false ;
     idx:facetable true .
 
 <#SiteShape>
@@ -228,7 +225,6 @@ filter matches nothing and reports no error.
 field:entityType
     idx:fieldName "entityType" ;
     idx:fieldType idx:KeywordField ;
-    idx:stored false ;
     idx:facetable true .
 
 <#MiningReportShape>
@@ -246,7 +242,6 @@ separate, internal field that scopes deletes.
 field:grade
     idx:fieldName "grade" ;
     idx:fieldType idx:DoubleField ;
-    idx:stored false ;
     idx:facetable true ;
     idx:sortable true .
 ```
@@ -269,18 +264,13 @@ Use `TemporalField` for a full date or timestamp, typed `xsd:date` or `xsd:dateT
 field:publishedOn
     idx:fieldName "publishedOn" ;
     idx:fieldType idx:TemporalField ;
-    idx:stored false ;
     idx:facetable true ;
-    idx:sortable true ;
-    idx:storeLiteralMetadata true .   # required on TemporalField
+    idx:sortable true .
 ```
 
 The index writes each value as epoch milliseconds in a companion field, so filters and
 sorts are numeric. A date without a time is the start of that day in UTC. Range facet
 boundaries are ISO strings.
-
-`idx:storeLiteralMetadata true` is required on every `TemporalField`, stored or not. The
-index fails to load without it (`ShaclIndexMapping.validateLiteralMetadataRequirements`).
 
 A date that cannot be parsed is logged. The entity stays in the index, but range filters
 on that field do not match it, so results are smaller and no error is reported. Validate
@@ -297,20 +287,17 @@ correctly only when they are zero-padded ISO strings, and it supports no range f
 field:observedProperty
     idx:fieldName "observedProperty" ;
     idx:fieldType idx:KeywordField ;
-    idx:stored false ;
     idx:facetable true .
 
 field:resultValue
     idx:fieldName "resultValue" ;
     idx:fieldType idx:DoubleField ;
-    idx:stored false ;
     idx:facetable true ;
     idx:sortable true .
 
 field:resultUnits
     idx:fieldName "resultUnits" ;
     idx:fieldType idx:KeywordField ;
-    idx:stored false ;
     idx:facetable true .
 
 <#SampleShape>
@@ -353,8 +340,7 @@ Do not use a nested block for a single field. Use a multi-valued field.
 ```turtle
 field:location
     idx:fieldName "location" ;
-    idx:fieldType idx:LatLonField ;
-    idx:stored false .
+    idx:fieldType idx:LatLonField .
 
 <#SiteShape>
     sh:property [ idx:field field:location ; sh:path geo:asWKT ] .

@@ -90,6 +90,7 @@ public class IndexVocab {
     public static final Property pSortable      = Vocab.property(NS, "sortable");
     public static final Property pMultiValued   = Vocab.property(NS, "multiValued");
     public static final Property pDefaultSearch = Vocab.property(NS, "defaultSearch");
+    /** No longer used: a configuration that still carries it is warned about, and the property is ignored. */
     public static final Property pStoreLiteralMetadata = Vocab.property(NS, "storeLiteralMetadata");
     public static final Property pPath          = Vocab.property(NS, "path");
     public static final Property pSelf          = Vocab.property(NS, "self");

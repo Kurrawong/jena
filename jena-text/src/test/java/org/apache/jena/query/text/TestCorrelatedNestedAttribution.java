@@ -85,39 +85,39 @@ public class TestCorrelatedNestedAttribution {
         TextQuery.init();
 
         FieldDef entityType = new FieldDef("entityType", FieldType.KEYWORD, null, null,
-            true, true, true, false, false, false, false,
+            true, true, true, false, false, false,
             NodeFactory.createURI(FIELD_NS + "entityType"));
 
         FieldDef title = new FieldDef("title", FieldType.TEXT, null, null,
-            true, true, false, false, false, true, false,
+            true, true, false, false, false, true,
             NodeFactory.createURI(FIELD_NS + "title"));
 
         FieldDef attributionRole = new FieldDef("attributionRole", FieldType.KEYWORD, null, null,
-            true, true, true, false, true, false, false,
+            true, true, true, false, true, false,
             NodeFactory.createURI(FIELD_NS + "attributionRole"));
 
         FieldDef attributionAgentExact = new FieldDef("attributionAgentExact", FieldType.KEYWORD, null, null,
-            true, true, false, false, true, false, false,
+            true, true, false, false, true, false,
             NodeFactory.createURI(FIELD_NS + "attributionAgentExact"));
 
         // Demo config: EdgeNGramAnalyzer for indexing, LowerCaseKeywordAnalyzer for querying.
         // Whole-value prefixes only — see testNonPrefixAgentTextCannotMatchEdgeNGramField.
         FieldDef attributionAgentText = new FieldDef("attributionAgentText", FieldType.TEXT,
             new EdgeNGramAnalyzer(1, 20), new LowerCaseKeywordAnalyzer(),
-            true, true, false, false, true, false, false,
+            true, true, false, false, true, false,
             NodeFactory.createURI(FIELD_NS + "attributionAgentText"));
 
         // What a name field should use: per-word prefixes, query analyzer left implied.
         FieldDef attributionAgentWordText = new FieldDef("attributionAgentWordText", FieldType.TEXT,
             new EdgeNGramAnalyzer(1, 20, true), null,
-            true, true, false, false, true, false, false,
+            true, true, false, false, true, false,
             NodeFactory.createURI(FIELD_NS + "attributionAgentWordText"));
 
         // No analyzer at all: the index-wide StandardAnalyzer, scored by BM25. Nothing
         // about the nested scope requires an n-gram field.
         FieldDef attributionAgentProse = new FieldDef("attributionAgentProse", FieldType.TEXT,
             null, null,
-            true, true, false, false, true, false, false,
+            true, true, false, false, true, false,
             NodeFactory.createURI(FIELD_NS + "attributionAgentProse"));
 
         List<FieldOccurrence> rootOccurrences = List.of(
