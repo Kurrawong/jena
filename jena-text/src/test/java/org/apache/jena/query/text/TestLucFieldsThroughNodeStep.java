@@ -60,8 +60,8 @@ public class TestLucFieldsThroughNodeStep {
         @prefix ja:    <http://jena.hpl.hp.com/2005/11/Assembler#> .
         @prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
         @prefix ex:    <http://example.org/> .
-        field:label idx:fieldName "label" ; idx:fieldType idx:TextField ; idx:defaultSearch true .
-        field:collarId idx:fieldName "collarId" ; idx:fieldType idx:KeywordField ; idx:sortable true .
+        field:label idx:fieldName "label" ; idx:fieldType idx:TextField ; idx:stored true ; idx:defaultSearch true .
+        field:collarId idx:fieldName "collarId" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:sortable true .
         ex:SiteShape sh:targetClass ex:Site ;
             sh:property [ sh:path rdfs:label ; idx:field field:label ] ;
             sh:property [

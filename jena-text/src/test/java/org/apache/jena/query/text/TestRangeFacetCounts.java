@@ -79,10 +79,8 @@ public class TestRangeFacetCounts {
         // TEMPORAL buckets by ISO boundary — the epoch twin field carries the docvalues, so
         // the field does NOT need to be stored to be bucketed (stored=false here, which is
         // the recommended shape for a date nothing projects).
-        // storeLiteralMetadata is not optional though: validateLiteralMetadataRequirements
-        // rejects any TEMPORAL field without it.
         FieldDef publishedOnField = new FieldDef("publishedOn", FieldType.TEMPORAL, null,
-            false, true, true, true, false, false, true);
+            false, true, true, true, false, false);
 
         List<FieldOccurrence> rootOccurrences = Arrays.asList(
             occurrence(titleField, PathFactory.pathLink(titlePred), Collections.singleton(titlePred)),

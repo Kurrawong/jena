@@ -79,7 +79,6 @@ public class ShaclIndexMapping {
         private final boolean sortable;
         private final boolean multiValued;
         private final boolean defaultSearch;
-        private final boolean storeLiteralMetadata;
         /** Optional analyzer applied (via {@link Analyzer#normalize}) to a KEYWORD field's
          *  indexed term and sort key. Null = raw value (unchanged behaviour). */
         private final Analyzer normalizer;
@@ -89,7 +88,7 @@ public class ShaclIndexMapping {
                         boolean stored, boolean indexed, boolean facetable,
                         boolean sortable, boolean multiValued, boolean defaultSearch) {
             this(fieldName, fieldType, analyzer, null, stored, indexed, facetable,
-                sortable, multiValued, defaultSearch, false, null);
+                sortable, multiValued, defaultSearch, null, null);
         }
 
         public FieldDef(String fieldName, FieldType fieldType, Analyzer analyzer,
@@ -97,7 +96,7 @@ public class ShaclIndexMapping {
                         boolean sortable, boolean multiValued, boolean defaultSearch,
                         Node fieldIRI) {
             this(fieldName, fieldType, analyzer, null, stored, indexed, facetable,
-                sortable, multiValued, defaultSearch, false, fieldIRI);
+                sortable, multiValued, defaultSearch, fieldIRI, null);
         }
 
         public FieldDef(String fieldName, FieldType fieldType, Analyzer analyzer,
@@ -105,7 +104,7 @@ public class ShaclIndexMapping {
                         boolean stored, boolean indexed, boolean facetable,
                         boolean sortable, boolean multiValued, boolean defaultSearch) {
             this(fieldName, fieldType, analyzer, queryAnalyzer, stored, indexed, facetable,
-                sortable, multiValued, defaultSearch, false, null);
+                sortable, multiValued, defaultSearch, null, null);
         }
 
         public FieldDef(String fieldName, FieldType fieldType, Analyzer analyzer,
@@ -114,41 +113,7 @@ public class ShaclIndexMapping {
                         boolean sortable, boolean multiValued, boolean defaultSearch,
                         Node fieldIRI) {
             this(fieldName, fieldType, analyzer, queryAnalyzer, stored, indexed, facetable,
-                sortable, multiValued, defaultSearch, false, fieldIRI);
-        }
-
-        public FieldDef(String fieldName, FieldType fieldType, Analyzer analyzer,
-                        boolean stored, boolean indexed, boolean facetable,
-                        boolean sortable, boolean multiValued, boolean defaultSearch,
-                        boolean storeLiteralMetadata) {
-            this(fieldName, fieldType, analyzer, null, stored, indexed, facetable,
-                sortable, multiValued, defaultSearch, storeLiteralMetadata, null);
-        }
-
-        public FieldDef(String fieldName, FieldType fieldType, Analyzer analyzer,
-                        Analyzer queryAnalyzer,
-                        boolean stored, boolean indexed, boolean facetable,
-                        boolean sortable, boolean multiValued, boolean defaultSearch,
-                        boolean storeLiteralMetadata) {
-            this(fieldName, fieldType, analyzer, queryAnalyzer, stored, indexed, facetable,
-                sortable, multiValued, defaultSearch, storeLiteralMetadata, null);
-        }
-
-        public FieldDef(String fieldName, FieldType fieldType, Analyzer analyzer,
-                        boolean stored, boolean indexed, boolean facetable,
-                        boolean sortable, boolean multiValued, boolean defaultSearch,
-                        boolean storeLiteralMetadata, Node fieldIRI) {
-            this(fieldName, fieldType, analyzer, null, stored, indexed, facetable,
-                sortable, multiValued, defaultSearch, storeLiteralMetadata, fieldIRI);
-        }
-
-        public FieldDef(String fieldName, FieldType fieldType, Analyzer analyzer,
-                        Analyzer queryAnalyzer,
-                        boolean stored, boolean indexed, boolean facetable,
-                        boolean sortable, boolean multiValued, boolean defaultSearch,
-                        boolean storeLiteralMetadata, Node fieldIRI) {
-            this(fieldName, fieldType, analyzer, queryAnalyzer, stored, indexed, facetable,
-                sortable, multiValued, defaultSearch, storeLiteralMetadata, fieldIRI, null);
+                sortable, multiValued, defaultSearch, fieldIRI, null);
         }
 
         /** Canonical (widest) constructor. {@code normalizer} is the KEYWORD normalizer
@@ -157,7 +122,7 @@ public class ShaclIndexMapping {
                         Analyzer queryAnalyzer,
                         boolean stored, boolean indexed, boolean facetable,
                         boolean sortable, boolean multiValued, boolean defaultSearch,
-                        boolean storeLiteralMetadata, Node fieldIRI, Analyzer normalizer) {
+                        Node fieldIRI, Analyzer normalizer) {
             this.fieldName = Objects.requireNonNull(fieldName);
             this.fieldType = fieldType != null ? fieldType : FieldType.TEXT;
             this.analyzer = analyzer;
@@ -168,10 +133,9 @@ public class ShaclIndexMapping {
             this.sortable = sortable;
             this.multiValued = multiValued;
             this.defaultSearch = defaultSearch;
-            this.storeLiteralMetadata = storeLiteralMetadata;
             this.normalizer = normalizer;
             this.valueInDocValues = this.fieldType == FieldType.KEYWORD && sortable
-                && normalizer == null && !storeLiteralMetadata;
+                && normalizer == null;
             this.fieldIRI = fieldIRI != null ? fieldIRI : NodeFactory.createURI(FIELD_IRI_PREFIX + fieldName);
         }
 
@@ -204,16 +168,13 @@ public class ShaclIndexMapping {
         public boolean isSortable()          { return sortable; }
         public boolean isMultiValued()       { return multiValued; }
         public boolean isDefaultSearch()     { return defaultSearch; }
-        public boolean isStoreLiteralMetadata() { return storeLiteralMetadata; }
         public boolean isTemporal()          { return fieldType == FieldType.TEMPORAL; }
         /** @deprecated use {@link #isTemporal()}. Kept for backwards compat with PR-merge windows. */
         @Deprecated public boolean isDateLike() { return isTemporal(); }
-        public boolean preservesLiteralMetadata() { return storeLiteralMetadata || isTemporal(); }
 
         /**
          * Whether the field's doc value holds its original value: a sortable
-         * {@code KEYWORD} with no {@code idx:normalizer} and no
-         * {@code idx:storeLiteralMetadata}. Such a field is written as a doc value only,
+         * {@code KEYWORD} with no {@code idx:normalizer}. Such a field is written as a doc value only,
          * with no stored copy, and read back from the doc value. Every other type's doc
          * value is a sort key, a number or an epoch, or lives in the shared facet field.
          */
@@ -926,8 +887,8 @@ public class ShaclIndexMapping {
     public ShaclIndexMapping(List<IndexProfile> profiles) {
         this.profiles = Collections.unmodifiableList(new ArrayList<>(profiles));
         validateProfilesHaveOccurrences();
-        validateLiteralMetadataRequirements();
         validateFieldNameUniqueness();
+        validateFieldScopeUniqueness();
         validateHierarchyScopeConsistency();
         validateDocIdFieldUniformity();
 
@@ -1212,18 +1173,6 @@ public class ShaclIndexMapping {
         return false;
     }
 
-    private void validateLiteralMetadataRequirements() {
-        for (IndexProfile profile : profiles) {
-            for (FieldDef field : profile.getFields()) {
-                if (field.isTemporal() && !field.isStoreLiteralMetadata()) {
-                    throw new TextIndexException(
-                        "Field " + field.getFieldIRI().getURI() + " uses " + field.getFieldType()
-                        + " and requires idx:storeLiteralMetadata true");
-                }
-            }
-        }
-    }
-
     private void validateProfilesHaveOccurrences() {
         for (IndexProfile profile : profiles) {
             if (profile.getRootOccurrences().isEmpty() && profile.getNestedDefs().isEmpty()) {
@@ -1265,6 +1214,41 @@ public class ShaclIndexMapping {
                         + ". Both write to one Lucene field, and a lookup by name returns whichever "
                         + "shape parsed first, so one definition would be silently ignored. Give them "
                         + "distinct idx:fieldName values, or bind the one field in both shapes.");
+                }
+            }
+        }
+    }
+
+    /**
+     * A field is a root field or a nested field in the whole index, never both.
+     * <p>
+     * The read path takes a field's scope from the field alone
+     * ({@link #findNestedDefForFieldName}): a field that any {@code idx:nested} block
+     * declares is searched on child documents. A root occurrence of the same field, in this
+     * shape or another, is then never matched by a filter, facet or sort on it.
+     */
+    private void validateFieldScopeUniqueness() {
+        Map<String, Node> rootIn = new HashMap<>();
+        for (IndexProfile profile : profiles) {
+            for (FieldOccurrence occurrence : profile.getRootOccurrences()) {
+                rootIn.putIfAbsent(occurrence.getField().getFieldName(), profile.getShapeNode());
+            }
+        }
+        for (IndexProfile profile : profiles) {
+            for (NestedDef nestedDef : profile.getNestedDefs()) {
+                for (FieldDef field : nestedDef.getFields()) {
+                    Node rootShape = rootIn.get(field.getFieldName());
+                    if (rootShape == null) {
+                        continue;
+                    }
+                    Node iri = field.getFieldIRI();
+                    throw new TextIndexException(
+                        "Field " + (iri != null ? iri.getURI() : field.getFieldName())
+                        + " is used both at root and inside idx:nested: at root in " + rootShape
+                        + ", nested in " + profile.getShapeNode() + " (idx:nested '"
+                        + nestedDef.getNestedName() + "'). A filter on a nested field searches "
+                        + "child documents only, so the root values would never match. Use one "
+                        + "field IRI for the root values and another for the nested values.");
                 }
             }
         }

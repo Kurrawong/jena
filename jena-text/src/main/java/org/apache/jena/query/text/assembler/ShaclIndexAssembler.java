@@ -633,7 +633,6 @@ public class ShaclIndexAssembler {
             IndexVocab.pSortable,
             IndexVocab.pMultiValued,
             IndexVocab.pDefaultSearch,
-            IndexVocab.pStoreLiteralMetadata,
             IndexVocab.pJoinPath,
             IndexVocab.pNested,
             IndexVocab.pPath
@@ -678,7 +677,6 @@ public class ShaclIndexAssembler {
                 || existingField.isSortable() != parsedField.isSortable()
                 || existingField.isMultiValued() != parsedField.isMultiValued()
                 || existingField.isDefaultSearch() != parsedField.isDefaultSearch()
-                || existingField.isStoreLiteralMetadata() != parsedField.isStoreLiteralMetadata()
                 || !Objects.equals(existing.analyzerNode(), parsed.analyzerNode())
                 || !Objects.equals(existing.queryAnalyzerNode(), parsed.queryAnalyzerNode())
                 || !Objects.equals(existing.normalizerNode(), parsed.normalizerNode())) {
@@ -737,18 +735,22 @@ public class ShaclIndexAssembler {
             normalizerNode = normalizerStmt.getObject().asNode();
         }
 
-        boolean stored = getOptionalBoolean(fieldRes, IndexVocab.pStored, true);
+        // A field is stored only when it says so: only luc:match, luc:nestedMatch and luc:fields read stored values.
+        boolean stored = getOptionalBoolean(fieldRes, IndexVocab.pStored, false);
         boolean indexed = getOptionalBoolean(fieldRes, IndexVocab.pIndexed, true);
         boolean facetable = getOptionalBoolean(fieldRes, IndexVocab.pFacetable, false);
         boolean sortable = getOptionalBoolean(fieldRes, IndexVocab.pSortable, false);
         boolean multiValued = getOptionalBoolean(fieldRes, IndexVocab.pMultiValued, false);
         boolean defaultSearch = getOptionalBoolean(fieldRes, IndexVocab.pDefaultSearch, false);
-        boolean storeLiteralMetadata = getOptionalBoolean(fieldRes, IndexVocab.pStoreLiteralMetadata, false);
+        if (fieldRes.hasProperty(IndexVocab.pStoreLiteralMetadata)) {
+            log.warn("{}: idx:storeLiteralMetadata is no longer used and is ignored; the index keeps no datatype or language tag",
+                fieldRes);
+        }
 
         Node fieldIRI = fieldRes.isURIResource() ? fieldRes.asNode() : null;
         FieldDef fieldDef = new FieldDef(fieldName, fieldType, analyzer, queryAnalyzer,
             stored, indexed, facetable, sortable, multiValued, defaultSearch,
-            storeLiteralMetadata, fieldIRI, normalizer);
+            fieldIRI, normalizer);
         log.debug("Parsed canonical field: {} type={} facetable={}", fieldDef.getFieldName(),
             fieldDef.getFieldType(), fieldDef.isFacetable());
         return new CanonicalFieldSpec(fieldDef, analyzerNode, queryAnalyzerNode, normalizerNode);

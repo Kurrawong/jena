@@ -102,13 +102,13 @@ public class TestMultiValuedFieldSemantics {
         // multiValued on all three: one entity carries several commodities, several
         // depths and several notes.
         FieldDef commodity = new FieldDef("commodity", FieldType.KEYWORD, null,
-            true, true, false, false, true, false, false,
+            true, true, false, false, true, false,
             NodeFactory.createURI(FP + "commodity"));
         FieldDef depth = new FieldDef("depth", FieldType.INT, null,
-            true, true, false, true, true, false, false,
+            true, true, false, true, true, false,
             NodeFactory.createURI(FP + "depth"));
         FieldDef note = new FieldDef("note", FieldType.TEXT, null,
-            true, true, false, false, true, true, false,
+            true, true, false, false, true, true,
             NodeFactory.createURI(FP + "note"));
 
         List<FieldOccurrence> occurrences = List.of(
