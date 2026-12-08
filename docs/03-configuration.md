@@ -787,9 +787,13 @@ declare a separate field, with its own name, fed by a root occurrence on
 ### Rules
 
 - A field IRI belongs to one scope: the root, or one nested block.
+- A field at root in one shape and inside `idx:nested` in the same or another shape is an
+  error when the configuration loads. A filter on a nested field searches child documents
+  only, so the root values would never match. Use two field IRIs.
 - An explicit `idx:nestedName` must be unique among all `idx:nested` blocks of the index.
-- The assembler does not check these two rules. When a field or a scope name is in more
-  than one block, the query engine uses the first block that declares it.
+- The assembler does not check that a field is in only one nested block, or that a scope
+  name is unique. When a field or a scope name is in more than one block, the query engine
+  uses the first block that declares it.
 - Several fields can read the same path in one block, for example a `KEYWORD` field and an
   edge-n-gram `TEXT` field. Each has its own Lucene field and analyzer.
 - A hierarchy inside `idx:nested` takes all its levels from one child record. A hierarchy

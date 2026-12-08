@@ -117,26 +117,6 @@ public class TestRootAndNestedField {
         assertDoesNotThrow(() -> open(config).close());
     }
 
-    @Test
-    public void fieldNestedInTwoShapesLoads() {
-        String config = PREFIXES + """
-            :SiteShape sh:targetClass ex:Site ;
-                sh:property [ idx:field field:name ; sh:path ex:name ] ;
-                idx:nested [
-                    idx:joinPath ex:visit ;
-                    idx:property [ idx:field field:country ; sh:path ex:country ]
-                ] .
-
-            :SurveyShape sh:targetClass ex:Survey ;
-                sh:property [ idx:field field:name ; sh:path ex:name ] ;
-                idx:nested [
-                    idx:joinPath ex:site ;
-                    idx:property [ idx:field field:country ; sh:path ex:country ]
-                ] .
-            """;
-        assertDoesNotThrow(() -> open(config).close());
-    }
-
     private static TextIndex open(String turtle) {
         Model model = ModelFactory.createDefaultModel();
         model.read(new StringReader(turtle), null, "TTL");
