@@ -93,19 +93,19 @@ public class TestNestedTemporalField {
     @Before
     public void setUp() {
         FieldDef entityType = new FieldDef("entityType", FieldType.KEYWORD, null,
-            true, true, true, false, true, false, false,
+            true, true, true, false, true, false,
             NodeFactory.createURI(FIELD_NS + "entityType"));
         FieldDef title = new FieldDef("title", FieldType.TEXT, null,
-            true, true, false, false, false, true, false,
+            true, true, false, false, false, true,
             NodeFactory.createURI(FIELD_NS + "title"));
 
         // The child fields. resultTime is stored so nestedMatch can project it back, and
         // sortable so a nested sort selector can order on it.
         FieldDef analyte = new FieldDef("analyte", FieldType.KEYWORD, null,
-            true, true, true, false, true, false, false,
+            true, true, true, false, true, false,
             NodeFactory.createURI(FIELD_NS + "analyte"));
         FieldDef resultTime = new FieldDef("resultTime", FieldType.TEMPORAL, null,
-            true, true, false, true, true, false, true,
+            true, true, false, true, true, false,
             NodeFactory.createURI(FIELD_NS + "resultTime"));
 
         List<FieldOccurrence> rootOccurrences = List.of(

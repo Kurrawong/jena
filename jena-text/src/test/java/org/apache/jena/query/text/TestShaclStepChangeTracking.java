@@ -46,7 +46,7 @@ import org.junit.jupiter.api.Test;
 public class TestShaclStepChangeTracking {
 
     private static final String COLLAR_ID_SHAPE = """
-        field:collarId idx:fieldName "collarId" ; idx:fieldType idx:KeywordField ; idx:multiValued true .
+        field:collarId idx:fieldName "collarId" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:multiValued true .
         ex:Shape sh:targetClass ex:Site ;
             sh:property [
                 sh:path schema:identifier ;
@@ -58,9 +58,9 @@ public class TestShaclStepChangeTracking {
         """;
 
     private static final String SAMPLE_SHAPE = """
-        field:sampleId idx:fieldName "sampleId" ; idx:fieldType idx:KeywordField ; idx:multiValued true .
-        field:sampleName idx:fieldName "sampleName" ; idx:fieldType idx:KeywordField .
-        field:childSampleId idx:fieldName "childSampleId" ; idx:fieldType idx:KeywordField ; idx:multiValued true .
+        field:sampleId idx:fieldName "sampleId" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:multiValued true .
+        field:sampleName idx:fieldName "sampleName" ; idx:fieldType idx:KeywordField ; idx:stored true .
+        field:childSampleId idx:fieldName "childSampleId" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:multiValued true .
         ex:Shape sh:targetClass ex:Site ;
             sh:property [
                 sh:path ex:hasSample ;
@@ -207,7 +207,7 @@ public class TestShaclStepChangeTracking {
     @Test
     public void testTypeChangeOnIntermediateNodeInFilter() {
         String shapes = """
-            field:sample idx:fieldName "sample" ; idx:fieldType idx:KeywordField ; idx:multiValued true .
+            field:sample idx:fieldName "sample" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:multiValued true .
             ex:Shape sh:targetClass ex:Site ;
                 sh:property [
                     sh:path ex:hasSample ;
@@ -296,8 +296,8 @@ public class TestShaclStepChangeTracking {
     @Test
     public void testFilterChangeInNestedOnlyStep() {
         String shapes = """
-            field:sampleName idx:fieldName "sampleName" ; idx:fieldType idx:KeywordField .
-            field:childSampleId idx:fieldName "childSampleId" ; idx:fieldType idx:KeywordField ; idx:multiValued true .
+            field:sampleName idx:fieldName "sampleName" ; idx:fieldType idx:KeywordField ; idx:stored true .
+            field:childSampleId idx:fieldName "childSampleId" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:multiValued true .
             ex:Shape sh:targetClass ex:Site ;
                 idx:nested [
                     idx:joinPath ex:hasSample ;
@@ -334,7 +334,7 @@ public class TestShaclStepChangeTracking {
     @Test
     public void testPairConstraintInFilterIsFollowed() {
         String shapes = """
-            field:v idx:fieldName "v" ; idx:fieldType idx:KeywordField ; idx:multiValued true .
+            field:v idx:fieldName "v" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:multiValued true .
             ex:Shape sh:targetClass ex:Site ;
                 sh:property [
                     sh:path ex:part ;
@@ -374,8 +374,8 @@ public class TestShaclStepChangeTracking {
     @Test
     public void testValueConstraintChangesAreFollowed() {
         String shapes = """
-            field:operator idx:fieldName "operator" ; idx:fieldType idx:KeywordField ; idx:multiValued true .
-            field:partner idx:fieldName "partner" ; idx:fieldType idx:KeywordField ; idx:multiValued true .
+            field:operator idx:fieldName "operator" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:multiValued true .
+            field:partner idx:fieldName "partner" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:multiValued true .
             ex:Shape sh:targetClass ex:Site ;
                 sh:property [ sh:path ex:operator ; sh:class ex:Organisation ; idx:field field:operator ] ;
                 sh:property [ sh:path ex:partner ; idx:field field:partner ;

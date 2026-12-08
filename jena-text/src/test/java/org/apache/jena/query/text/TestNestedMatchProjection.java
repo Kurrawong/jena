@@ -105,24 +105,24 @@ public class TestNestedMatchProjection {
         TextQuery.init();
 
         FieldDef entityType = new FieldDef("entityType", FieldType.KEYWORD, null, null,
-            true, true, true, false, false, false, false,
+            true, true, true, false, false, false,
             NodeFactory.createURI(FIELD_NS + "entityType"));
 
         FieldDef title = new FieldDef("title", FieldType.TEXT, null, null,
-            true, true, false, false, false, true, false,
+            true, true, false, false, false, true,
             NodeFactory.createURI(FIELD_NS + "title"));
 
         FieldDef attributionRole = new FieldDef("attributionRole", FieldType.KEYWORD, null, null,
-            true, true, true, false, true, false, false,
+            true, true, true, false, true, false,
             NodeFactory.createURI(ROLE_FIELD));
 
         FieldDef attributionAgentExact = new FieldDef("attributionAgentExact", FieldType.KEYWORD, null, null,
-            true, true, false, false, true, false, false,
+            true, true, false, false, true, false,
             NodeFactory.createURI(AGENT_FIELD));
 
         // Indexed but NOT stored: filterable, and deliberately absent from the projection.
         FieldDef attributionNote = new FieldDef("attributionNote", FieldType.KEYWORD, null, null,
-            false, true, false, false, true, false, false,
+            false, true, false, false, true, false,
             NodeFactory.createURI(NOTE_FIELD));
 
         List<FieldOccurrence> rootOccurrences = List.of(
