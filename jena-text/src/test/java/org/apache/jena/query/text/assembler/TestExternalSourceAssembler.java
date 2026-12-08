@@ -277,8 +277,7 @@ public class TestExternalSourceAssembler {
     @Test
     public void unsupportedColumnFieldTypeIsRejected() {
         TextIndexException e = assertThrows(TextIndexException.class, () -> parseSingleProfile(
-            "field:when idx:fieldName \"when\" ; idx:fieldType idx:TemporalField ;\n"
-            + "    idx:storeLiteralMetadata true .\n"
+            "field:when idx:fieldName \"when\" ; idx:fieldType idx:TemporalField .\n"
             + "ex:SampleShape\n"
             + "    sh:targetClass ex:Sample ;\n"
             + "    sh:property [ idx:field field:sampleName ; sh:path ex:name ] ;\n"

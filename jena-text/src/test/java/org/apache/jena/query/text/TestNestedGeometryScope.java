@@ -92,14 +92,14 @@ public class TestNestedGeometryScope {
     @Before
     public void setUp() {
         FieldDef entityType = new FieldDef("entityType", FieldType.KEYWORD, null,
-            true, true, true, false, true, false, false,
+            true, true, true, false, true, false,
             NodeFactory.createURI(FIELD_NS + "entityType"));
         FieldDef title = new FieldDef("title", FieldType.TEXT, null,
-            true, true, false, false, false, true, false,
+            true, true, false, false, false, true,
             NodeFactory.createURI(FIELD_NS + "title"));
         // one geometry per child document, which is what "any-of" would need
         FieldDef geometry = new FieldDef("geometry", FieldType.LATLON, null,
-            true, true, false, false, false, false, false,
+            true, true, false, false, false, false,
             NodeFactory.createURI(FIELD_NS + "geometry"));
 
         NestedDef parts = new NestedDef(

@@ -178,7 +178,7 @@ public class TestShaclIndexMapping {
     public void testFieldIRIExplicit() {
         Node customIRI = NodeFactory.createURI(NS + "myCustomField");
         FieldDef field = new FieldDef("test", FieldType.TEXT, null, null,
-            true, true, false, false, false, false, false, customIRI);
+            true, true, false, false, false, false, customIRI);
         assertEquals(customIRI, field.getFieldIRI());
     }
 

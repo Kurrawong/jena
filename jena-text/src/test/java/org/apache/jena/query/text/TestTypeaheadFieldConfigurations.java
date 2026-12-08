@@ -146,7 +146,7 @@ public class TestTypeaheadFieldConfigurations {
     private static FieldDef textField(String name, org.apache.lucene.analysis.Analyzer analyzer) {
         // No query analyzer supplied — the paired default has to do the right thing.
         return new FieldDef(name, FieldType.TEXT, analyzer, null,
-            true, true, false, false, false, false, false,
+            true, true, false, false, false, false,
             NodeFactory.createURI(FIELD_NS + name));
     }
 

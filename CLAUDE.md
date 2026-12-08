@@ -33,7 +33,6 @@ repo to its new home:
 |-------|-------------------|
 | `ghcr.io/kurrawong/fuseki-lucene-shacl` | `runtime` |
 | `ghcr.io/kurrawong/fuseki-lucene-shacl-loader` | `loader` |
-| `ghcr.io/kurrawong/fuseki-lucene-shacl-demo` | `demo` |
 
 The owner is written as the **lowercase literal `kurrawong`**, not
 `${{ github.repository_owner }}`. That expression preserves the owner's casing —
@@ -100,9 +99,8 @@ re-shades the previous fat jar in `target/` and the freshly built module classes
 the copies already inside it: the jar's timestamp updates, its size barely moves, and the
 server runs the *old* code. It fails as behaviour that is simply absent — a config
 property parsed as if unset, a new code path never entered — with no build warning
-anywhere. `demo/Taskfile.yml`'s `build-fast` skips the clean deliberately for speed;
-reach for plain `task build` the moment something you just changed appears to have no
-effect.
+anywhere. When something you just changed appears to have no effect, rebuild with
+`clean` before looking further.
 
 ## Running Tests
 
@@ -176,7 +174,7 @@ Key dependency chain: `jena-base` → `jena-core` → `jena-arq` → `jena-tdb2`
 
 **SHACL mode** (new): Entity-per-document. Config via `text:shapes` (SHACL). SPARQL via `luc:query` + `luc:facet`. Supports typed fields (TEXT, KEYWORD, INT, LONG, DOUBLE), range queries, and faceted navigation.
 
-All new code is additive — upstream code paths are unmodified.
+Most new code is in new classes. The fork also changes some upstream classes, such as `TextIndexLucene`, `TextIndexConfig`, `Entity`, `EntityDefinition` and `DatasetGraphText`; `docs/04-architecture.md` (Upstream classes changed by the fork) lists them. One change reaches classic mode: `TextIndexLucene.parseQuery` returns match-all for `*`.
 
 **Backward compatibility policy**: The classic `text:query` mode (upstream) must remain untouched. Within SHACL mode (`luc:query` / `luc:facet`), **no backward compatibility is required**. Breaking changes are expected as the query syntax and implementation are refined. Do not maintain multiple syntaxes or support previous commit-era formats — only the target model matters. Once stable, backward compatibility will be considered for release.
 
@@ -268,7 +266,7 @@ Conflicts recur in a predictable set — the root `pom.xml` version properties,
 - Use `@Override`, proper generic types, no `@author` tags
 - No compiler warnings (use `@SuppressWarnings` as needed)
 - Don't mix reformatting with functional changes
-- **All source files require Apache License 2.0 header** (enforced by RAT plugin, skip with `-Drat.skip`). This includes generated/data files like `.ttl`. Use `## Licensed under the terms of http://www.apache.org/licenses/LICENSE-2.0` as the first line for Turtle files. The `task build` command runs a full build **with** RAT checks — files missing headers will fail the build.
+- **All source files require Apache License 2.0 header** (enforced by RAT plugin, skip with `-Drat.skip`). This includes generated/data files like `.ttl`. Use `## Licensed under the terms of http://www.apache.org/licenses/LICENSE-2.0` as the first line for Turtle files. A full `mvn clean install` runs the RAT checks, and files missing headers fail the build.
 
 ## Documentation
 

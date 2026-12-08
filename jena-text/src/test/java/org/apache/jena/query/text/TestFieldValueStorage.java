@@ -54,7 +54,7 @@ import org.junit.jupiter.api.io.TempDir;
  * Where field values are kept, and that every field returns its original term.
  * <p>
  * A field's doc value holds its original value when it is a {@code KEYWORD} with
- * {@code idx:sortable}, no {@code idx:normalizer} and no {@code idx:storeLiteralMetadata}.
+ * {@code idx:sortable} and no {@code idx:normalizer}.
  * Such a field is written as a doc value only; every other stored field keeps a stored copy.
  */
 public class TestFieldValueStorage {
@@ -80,27 +80,24 @@ public class TestFieldValueStorage {
             + "@prefix ja:    <http://jena.hpl.hp.com/2005/11/Assembler#> .\n"
             + "@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .\n"
             + "@prefix ex:    <" + NS + "> .\n"
-            + "field:title     idx:fieldName \"title\" ; idx:fieldType idx:TextField ; idx:defaultSearch true .\n"
-            + "field:code      idx:fieldName \"code\" ; idx:fieldType idx:KeywordField ; idx:sortable "
+            + "field:title     idx:fieldName \"title\" ; idx:fieldType idx:TextField ; idx:stored true ; idx:defaultSearch true .\n"
+            + "field:code      idx:fieldName \"code\" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:sortable "
             + codeSortable + " .\n"
-            + "field:link      idx:fieldName \"link\" ; idx:fieldType idx:KeywordField ; idx:sortable true .\n"
-            + "field:tags      idx:fieldName \"tags\" ; idx:fieldType idx:KeywordField ; idx:sortable true ;"
+            + "field:link      idx:fieldName \"link\" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:sortable true .\n"
+            + "field:tags      idx:fieldName \"tags\" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:sortable true ;"
             + " idx:multiValued true .\n"
-            + "field:links     idx:fieldName \"links\" ; idx:fieldType idx:KeywordField ; idx:sortable true ;"
+            + "field:links     idx:fieldName \"links\" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:sortable true ;"
             + " idx:multiValued true .\n"
             + "field:hidden    idx:fieldName \"hidden\" ; idx:fieldType idx:KeywordField ; idx:sortable true ;"
             + " idx:stored false .\n"
-            + "field:norm      idx:fieldName \"norm\" ; idx:fieldType idx:KeywordField ; idx:sortable true ;"
+            + "field:norm      idx:fieldName \"norm\" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:sortable true ;"
             + " idx:normalizer [ a text:LowerCaseKeywordAnalyzer ] .\n"
-            + "field:facetOnly idx:fieldName \"facetOnly\" ; idx:fieldType idx:KeywordField ; idx:facetable true .\n"
-            + "field:langKw    idx:fieldName \"langKw\" ; idx:fieldType idx:KeywordField ; idx:sortable true ;"
-            + " idx:storeLiteralMetadata true .\n"
-            + "field:num       idx:fieldName \"num\" ; idx:fieldType idx:IntField ; idx:sortable true ;"
-            + " idx:storeLiteralMetadata true .\n"
-            + "field:when      idx:fieldName \"when\" ; idx:fieldType idx:TemporalField ; idx:sortable true ;"
-            + " idx:storeLiteralMetadata true .\n"
-            + "field:idType    idx:fieldName \"idType\" ; idx:fieldType idx:KeywordField .\n"
-            + "field:idValue   idx:fieldName \"idValue\" ; idx:fieldType idx:KeywordField ; idx:sortable true .\n"
+            + "field:facetOnly idx:fieldName \"facetOnly\" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:facetable true .\n"
+            + "field:langKw    idx:fieldName \"langKw\" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:sortable true .\n"
+            + "field:num       idx:fieldName \"num\" ; idx:fieldType idx:IntField ; idx:stored true ; idx:sortable true .\n"
+            + "field:when      idx:fieldName \"when\" ; idx:fieldType idx:TemporalField ; idx:stored true ; idx:sortable true .\n"
+            + "field:idType    idx:fieldName \"idType\" ; idx:fieldType idx:KeywordField ; idx:stored true .\n"
+            + "field:idValue   idx:fieldName \"idValue\" ; idx:fieldType idx:KeywordField ; idx:stored true ; idx:sortable true .\n"
             + "ex:DocShape\n"
             + "    sh:targetClass ex:Doc ;\n"
             + "    sh:property [ idx:field field:title ; sh:path ex:title ] ;\n"
@@ -259,10 +256,10 @@ public class TestFieldValueStorage {
     public void eligibilityIsDecidedPerField() {
         openMemoryAndLoad();
         ShaclIndexMapping mapping = textIndex.getShaclMapping();
-        for (String eligible : List.of("code", "link", "tags", "links", "hidden", "idValue")) {
+        for (String eligible : List.of("code", "link", "tags", "links", "hidden", "langKw", "idValue")) {
             assertTrue(mapping.findField(FIELD + eligible).isValueInDocValues(), eligible);
         }
-        for (String other : List.of("title", "norm", "facetOnly", "langKw", "num", "when", "idType")) {
+        for (String other : List.of("title", "norm", "facetOnly", "num", "when", "idType")) {
             assertFalse(mapping.findField(FIELD + other).isValueInDocValues(), other);
         }
     }
@@ -306,10 +303,10 @@ public class TestFieldValueStorage {
         for (Document doc : storedDocs(NS + "e1")) {
             doc.getFields().forEach(f -> stored.add(f.name()));
         }
-        for (String eligible : List.of("code", "link", "tags", "links", "hidden", "idValue")) {
+        for (String eligible : List.of("code", "link", "tags", "links", "hidden", "langKw", "idValue")) {
             assertFalse(stored.contains(eligible), eligible + " has a stored copy");
         }
-        for (String other : List.of("title", "norm", "facetOnly", "langKw", "num", "when", "idType")) {
+        for (String other : List.of("title", "norm", "facetOnly", "num", "when", "idType")) {
             assertTrue(stored.contains(other), other + " has no stored copy");
         }
         assertEquals(DocValuesType.SORTED, docValuesType("code"));
@@ -343,12 +340,12 @@ public class TestFieldValueStorage {
     }
 
     @Test
-    public void otherFieldsReturnTheOriginalTermsFromStoredFields() {
+    public void otherFieldsReturnTheValueTheIndexHoldsFromStoredFields() {
         openMemoryAndLoad();
         assertEquals(Set.of(str("MiXed Case")), valuesOfE1("norm"));
         assertEquals(Set.of(str("Fac One")), valuesOfE1("facetOnly"));
-        assertEquals(Set.of(NodeFactory.createLiteralLang("chat", "fr")), valuesOfE1("langKw"));
-        assertEquals(Set.of(NodeFactory.createLiteralDT("007", XSDDatatype.XSDinteger)), valuesOfE1("num"));
+        // A number is indexed as a number: "007" comes back as 7. The graph has the original literal.
+        assertEquals(Set.of(NodeFactory.createLiteralDT("7", XSDDatatype.XSDinteger)), valuesOfE1("num"));
         assertEquals(Set.of(NodeFactory.createLiteralDT("2020-01-01T10:00:00+05:00", XSDDatatype.XSDdateTime)),
             valuesOfE1("when"));
     }

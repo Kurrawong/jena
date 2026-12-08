@@ -220,13 +220,13 @@ public class TestNestedJoinPathSupport {
         Node valueExactIRI = NodeFactory.createURI(FIELD_NS + "identifierValueExact");
 
         FieldDef titleField = new FieldDef("title", FieldType.TEXT, null, null,
-            true, true, false, false, false, true, false, titleIRI);
+            true, true, false, false, false, true, titleIRI);
 
         FieldDef typeField = new FieldDef("identifierType", FieldType.KEYWORD, null, null,
-            true, true, true, false, true, false, false, typeIRI);
+            true, true, true, false, true, false, typeIRI);
 
         FieldDef valueExactField = new FieldDef("identifierValueExact", FieldType.KEYWORD, null, null,
-            true, true, true, false, true, false, false, valueExactIRI);
+            true, true, true, false, true, false, valueExactIRI);
 
         List<FieldOccurrence> rootOccurrences = Collections.singletonList(
             occurrence(titleField, LABEL_PRED, null));
