@@ -225,7 +225,7 @@ the sync workflow — they conflict by design.
 
 ### Syncing upstream
 
-`.github/workflows/upstream-sync.yml` runs monthly (and on demand), merging
+`.github/workflows/upstream-sync.yml` runs every Monday at 07:00 UTC (and on demand), merging
 `apache/jena@main` onto a dated branch. Clean merges open a draft PR; conflicts file an
 issue for manual resolution.
 
