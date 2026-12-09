@@ -49,7 +49,7 @@ list. Classes are in `jena-text/src/test/java/org/apache/jena/query/text/`, or i
 |-------|---------------|
 | `TestNativeFacetCounts` | Java API: open and filtered facets, `maxValues`, `minCount`, all children when `maxValues` is 0, empty and unknown fields, facet specs by IRI and by bare name |
 | `TestTextFacetPF` | `luc:facet`: flat and range facets, mixed requests, filters, `maxValues`, `minCount`, wildcard, unbound `?low`/`?high` on flat rows, rejection of the 3-slot subject, temporal range boundaries, cache separation between facet requests |
-| `TestFacetSideways` | `luc:facet` count modes: each selected field's sideways counts equal a `"drilldown"` call with that field's clauses removed, across segments with deleted documents; `or` within one field; clauses that stay in the base filter (`or` across fields, `<>`, nested scopes, hierarchy levels, fields not requested); `luc:query` totals in the same query; `countMode` values and errors |
+| `TestFacetSideways` | `luc:facet` count modes: each selected field's sideways counts equal a `"drilldown"` call with that field's clauses removed, across segments with deleted documents; `or` within one field; clauses that stay in the base filter (`or` across fields, `<>`, a `t_` operator, nested scopes, hierarchy levels, fields not requested); `luc:query` totals in the same query; `countMode` values and errors |
 | `TestTextQueryPFFilters` | `luc:query` with CQL2-JSON filters, field-IRI scoping, empty-string placeholders, string limits, `?totalHits`, `luc:match` field binding, queries pinned to entity IRIs, and sort by field IRI (descending, and ascending with a filter) |
 | `TestSearchExecution` | Shared execution: key generation, normalisation, reuse per index, and sort in the key |
 | `TestLucQueryHitPath` | The `luc:query` hit path: `(?hit)` decodes no stored field and `(?hit ?entity)` only the entity field or its doc value, counted through `HitReadObserver`; entity order under relevance and sort; constant `?entity`; match details only with `luc:match`, only for matched fields and the returned page; two searches in one query each resolving their own `?hit`; constant field slots in `luc:match` and `luc:nestedMatch`; negative and zero `limit`; the searcher held while iterating, until the last of two iterators closes, and released on finish, abandon and cancel; late reads with and without a commit; a window re-run on the held searcher ignoring a later commit, and raising after release and a commit; closing a query after its index closed |
@@ -72,6 +72,19 @@ list. Classes are in `jena-text/src/test/java/org/apache/jena/query/text/`, or i
 | `TestLuceneQuerySyntax` | The `queryString` argument through Lucene's classic parser: phrase, boolean, required and prohibited terms, wildcards, fuzzy, proximity, boost, grouping, term range, and the bare `*` match-all |
 | `TestQueryParserSettings` | `text:splitOnWhitespace` and `text:autoGeneratePhraseQueries`: the pieces of a code must be adjacent in a text field through `luc:query`, `luc:facet` and a nested scope; separate words match any word; a code that contains a space matches whole only when escaped; both settings off; splitting only; the rejected combination; a non-boolean value |
 | `TestDateLiteralRoundTrip` | `TEMPORAL` fields: `between` and `>=` over the epoch field, typed `xsd:date` and `xsd:dateTime` on read, language-tagged literals, and an unparseable date dropping out of range queries while the build continues |
+
+### Temporal values and operators
+
+| Class | What it covers |
+|-------|---------------|
+| `TestTemporalSpan` | The interval a temporal literal covers, in UTC: a dateTime and a dateTimeStamp are one instant, with an offset converted and no timezone read as UTC; a date is its whole day at its own offset; a gYearMonth and a gYear are their whole month and year, with December rolling over and an offset ignored; gMonthDay, time, a string in date form, an IRI and an invalid date cover no interval |
+| `TestTemporalComparisonsByStart` | `=` and `between` on a `TEMPORAL` field compare start times: an offset date by midnight at its offset, a gYear and a gYearMonth by their first day, a string in date form by its lexical form, and `{"date"}` and `{"timestamp"}` literals by their lexical form |
+| `TestTemporalOperators` | 15 reference cases from a client that answers the same filters in SPARQL: dateTime, date, offset date, year-month and year values against timestamps, dates and intervals with dates, timestamps, open ends and property ends; the property first or second; an `and` of clauses on two fields; years before 1000 and a December |
+| `TestTemporalOperatorOracle` | All 15 operators, on 120 generated timestamps, dates and intervals in both operand orders (3,600 checks), against the OGC 21-065r2 definitions evaluated directly |
+| `TestTemporalOperatorSemantics` | A property operand keeps the start and the end of one value together; the property ends of an interval are bound separately; a multi-valued field matches when one value does, `t_disjoint` included; an entity with no value matches no operator, only a `not`; two literals give a constant; the filters that raise |
+| `TestNestedTemporalOperators` | A temporal clause on a child field matches the parent, and an `and` of it with a keyword clause on the same scope must be true of one child |
+| `cql.TestCqlTemporalParsing` | The `t_` operator names are case-sensitive (`t_finishedby` is unknown); every operand form parses; the canonical form keeps operand order, so `luc:query` and `luc:facet` do not share a search across swapped operands |
+| `TestCqlFilterErrors` | `luc:query` and `luc:facet` raise a filter they cannot run, or malformed filter JSON, as a `QueryParseException`, which Fuseki answers with a 400; `luc:facet` no longer returns no rows for it |
 
 ### Hierarchical facets
 
@@ -202,6 +215,7 @@ listener, and `parentDoc`, `childDocs` and `renderAll` read the written document
   and range requests, 5-slot bindings.
 - Range facets on `TEMPORAL` fields: ISO date boundaries counted from the epoch doc
   values, lower bound inclusive, upper bound exclusive except on an open end.
+- The 15 CQL2 temporal operators on `TEMPORAL` fields, at root and in `idx:nested`.
 - Multi-valued numeric sort: `MIN` for ascending, `MAX` for descending.
 - External CSV and TSV content: the IRI join, the match counters, the order check, and
   the boundary between same-child and entity-level correlation.

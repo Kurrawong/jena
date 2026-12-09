@@ -32,11 +32,20 @@ import org.apache.jena.query.text.ShaclIndexMapping.FieldType;
 
 public final class LiteralFieldSupport {
     static final String EPOCH_SUFFIX = "__epoch";
+    static final String SPAN_SUFFIX = "__span";
 
     private LiteralFieldSupport() {}
 
     public static String epochField(String fieldName) {
         return fieldName + EPOCH_SUFFIX;
+    }
+
+    /**
+     * The 2-D point field holding each value's {@link TemporalSpan} as (start, end), which
+     * the temporal operators query.
+     */
+    public static String spanField(String fieldName) {
+        return fieldName + SPAN_SUFFIX;
     }
 
     public static String queryFieldName(FieldDef fieldDef) {
